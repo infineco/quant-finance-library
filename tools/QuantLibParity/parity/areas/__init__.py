@@ -5,6 +5,6 @@ harness/Program.cs (see README, "Adding a case").
 """
 import collections
 
-from . import closedform, localvol, market, mesher, misc, models, overnight
+from . import closedform, localvol, market, mesher, misc, models, ois, overnight
 
-AREAS = collections.OrderedDict((m.NAME, m) for m in (closedform, models, market, overnight, misc, mesher, localvol))
+AREAS = collections.OrderedDict((m.NAME, m) for m in (closedform, models, market, overnight, ois, misc, mesher, localvol))

@@ -12,11 +12,13 @@ namespace InFine.QuantFinance.Market
 
     /// <summary>
     /// Bootstraps an <see cref="InterpolatedDiscountCurve"/> so that it reprices a set of quoted instruments (deposits,
-    /// FRAs, vanilla swaps...), one pillar per instrument at its <see cref="ICurveInstrument.MaturityDate"/>.
+    /// FRAs, vanilla swaps, overnight indexed swaps...), one pillar per instrument at its <see cref="ICurveInstrument.MaturityDate"/>.
     /// <para>
     /// Single-curve framework: the same curve discounts every cash flow and projects every floating rate (see
-    /// <see cref="VanillaSwap"/>). Multi-curve stripping (OIS discounting plus forecast curves) is out of scope; it would
-    /// solve a forecast curve with instruments priced against a fixed, separately built discount curve.
+    /// <see cref="VanillaSwap"/>). An OIS curve is the single-curve case of <see cref="OisSwap"/> (with an overnight
+    /// <see cref="Deposit"/> for the first pillar): the OIS rate is both the discounting and the projection rate. Multi-curve
+    /// stripping (OIS discounting plus forecast curves) is out of scope; it would solve a forecast curve with instruments priced
+    /// against a fixed, separately built discount curve.
     /// </para>
     /// <para>
     /// Algorithm. The unknown at pillar <c>k</c> is its continuously compounded zero rate <c>z_k</c>

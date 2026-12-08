@@ -18,6 +18,7 @@ namespace InFine.QuantFinance.QuantLibParity
             ["closedform"] = ClosedFormArea.Run,
             ["market"] = MarketArea.Run,
             ["overnight"] = OvernightArea.Run,
+            ["ois"] = OisArea.Run,
             ["models"] = ModelsArea.Run,
             ["misc"] = MiscArea.Run,
             ["mesher"] = MesherArea.Run,

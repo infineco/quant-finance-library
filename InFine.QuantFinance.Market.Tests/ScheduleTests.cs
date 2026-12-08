@@ -297,6 +297,44 @@ public class ScheduleTests
         Assert.Equal(Dates("2024-06-28", "2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30"), schedule.AdjustedDates);
     }
 
+    // QuantLib 1.44 ql.Schedule(effective, termination, tenor, TARGET, ModifiedFollowing, ModifiedFollowing, rule, endOfMonth=True).
+    // The end-of-month rule of the interior dates is decided by the last BUSINESS day of the month (Calendar::isEndOfMonth), not
+    // by the calendar month end: 30 Oct 2026 is a Friday and 31 Oct a Saturday, so the interior date of 30 Oct 2025 becomes 31 Oct
+    // 2025 (a Friday). Without the rule it stays the 30th.
+    [Fact]
+    public void EndOfMonthRuleSnapsOnTheLastBusinessDayOfTheMonth()
+    {
+        var with = new ScheduleBuilder(D.Of("2025-04-30"), D.Of("2026-10-30")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-04-30", "2025-10-31", "2026-10-30"), with.AdjustedDates);
+        var without = new ScheduleBuilder(D.Of("2025-04-30"), D.Of("2026-10-30")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).Build();
+        Assert.Equal(Dates("2025-04-30", "2025-10-30", "2026-10-30"), without.AdjustedDates);
+    }
+
+    // The effective date 30 May 2025 (a Friday) and the grid date 31 May 2025 (a Saturday, rolled back to the 30th) are the same
+    // business day: QuantLib drops the effective date, keeps the grid date and the first period is a regular year.
+    [Fact]
+    public void ADateRollingOntoItsNeighbourBusinessDayIsSkipped()
+    {
+        var schedule = new ScheduleBuilder(D.Of("2025-05-30"), D.Of("2027-05-31")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-05-30", "2026-05-29", "2027-05-31"), schedule.AdjustedDates);
+        Assert.Equal(Dates("2025-05-31", "2026-05-31", "2027-05-31"), schedule.UnadjustedDates);
+        Assert.True(schedule.IsRegular(0));
+    }
+
+    // Forward quarterly from Saturday 29 Nov 2025 to 30 Nov 2027: the last grid date 29 Nov 2027 is snapped to the month end, i.e.
+    // onto the termination date. QuantLib's final safety check drops that next-to-last date.
+    [Fact]
+    public void ANextToLastDateSnappedOntoTheTerminationDateIsDropped()
+    {
+        var schedule = new ScheduleBuilder(D.Of("2025-11-29"), D.Of("2027-11-30")).WithFrequency(Frequency.Quarterly)
+            .WithRule(DateGenerationRule.Forward).WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-11-28", "2026-02-27", "2026-05-29", "2026-08-31", "2026-11-30", "2027-02-26", "2027-05-31", "2027-08-31", "2027-11-30"),
+            schedule.AdjustedDates);
+    }
+
     [Fact]
     public void IcmaLongStubOnAnEndOfMonthScheduleCountsFromTheMonthEnd()
     {

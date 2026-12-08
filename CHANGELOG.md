@@ -35,13 +35,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `SsviVolatilitySurface` constructor overload) interpolates `theta_t` with the Fritsch-Carlson/Hyman monotone cubic
   already used by `Market`, so `theta'` and the local volatility have no jump at the pillars and calendar no-arbitrage is
   preserved. Linear interpolation stays the default and is unchanged.
-- **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 over
-  1122 cases (closed forms, models, market, overnight coupons, numerics, risk statistics, finite-difference grids and
-  Dupire local volatility): a C# harness computes the InFine values, Python computes the QuantLib side, classifies every
-  difference and exits non-zero on any unexplained gap or on an allowlist entry that no longer matches. Documented
-  conventions live in `allowlist.json` with their justification. The new `QuantLib parity` workflow runs it manually,
-  nightly and on pull requests that touch the compared projects. It is not part of `QuantFinance.sln` and is not
-  shipped.
+- **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 (closed
+  forms, models, market, overnight coupons, OIS swaps, numerics, risk statistics, finite-difference grids and Dupire
+  local volatility; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
+  computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
+  entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
+  `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
+  part of `QuantFinance.sln` and is not shipped.
+- **Overnight indexed swaps and the OIS curve** (`Market`). `OisSwap` is a fixed leg against the compounded overnight leg of an
+  `OvernightIndex` (€STR, SOFR), annual by default, paid `PaymentLagDays` business days after each period end, with notional,
+  payer or receiver direction, an optional overnight spread and the ISDA 2021 lookback, lockout and observation shift. Built by
+  `FromTenor` / `FromForwardTenor` / `FromDates` (the last one also builds seasoned swaps, valued from the fixings of the index
+  history); `ParRate`, `Npv`, `Pv01`, `ParSpread`, `FixedLegAnnuity`, `OvernightLegPresentValue` and the cash flows take a
+  discount curve and a forecast curve (single-curve overloads too). Payments on the valuation date are excluded, as in QuantLib's
+  `DiscountingSwapEngine`. `OisSwap` is an `ICurveInstrument` whose pillar is the last payment date (QuantLib's
+  `Pillar::LastRelevantDate`), so `PiecewiseYieldCurveBuilder` bootstraps a single OIS curve from an overnight `Deposit` and OIS
+  quotes from 1W to 50Y. `OisConventions.EstrOis` (spot 2, payment lag 1) and `SofrOis` (spot 2, payment lag 2) hold the market
+  conventions: Actual/360, annual legs, ModifiedFollowing, end-of-month rule of QuantLib's `OISRateHelper`. Dates, par rates,
+  NPVs, PV01s, par spreads and bootstrapped curves agree with QuantLib 1.44 `MakeOIS`, `OISRateHelper` and
+  `PiecewiseLogLinearDiscount` / `PiecewiseLinearZero` (rates within 1e-12, discount factors within 1e-11 relative;
+  the new `ois` area of `tools/QuantLibParity`, 67 comparisons covering 6636 swap schedules, 6000 generic schedules and 4 bootstrapped curves).
 - **Overnight indices and compounded overnight coupons** (`Market`). `OvernightIndex` (name, fixing calendar, day counter,
   history of past fixings with a clear error naming a missing date, daily forecast from an `IYieldCurve`) with the
   `Estr()` (TARGET) and `Sofr()` factories. `OvernightIndexedCoupon` compounds the daily fixings over the accrual period
@@ -58,6 +71,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **End-of-month schedules on a last business day, and dates that roll onto the same day** (`Market`). `ScheduleBuilder` with
+  the end-of-month rule only snapped the interior dates when the anchor was a calendar month end; QuantLib also does it when
+  the anchor is the last business day of its month (a Friday 30 October when the 31st is a Saturday), so a 18-month schedule
+  from 30 April 2025 to 30 October 2026 had its interior date on 30 October 2025 instead of 31 October. It also kept a
+  generated date that rolls onto the same business day as its neighbour (the effective date 30 May 2025 and the grid date
+  31 May 2025 rolled back to the 30th: an empty first period), and a snapped next-to-last date landing on the termination
+  date. Both now follow QuantLib 1.44 `Schedule` (60000 random schedules around month ends agree).
 - **Actual/Actual ICMA on end-of-month schedules** (`Market`). The notional periods before and after the reference period
   of a long stub ignored the end-of-month rule (six months before 28 February was 28 August, not 31 August), so a long
   first or last coupon on a month-end schedule had a slightly wrong year fraction. `DayCountContext.EndOfMonth` carries
