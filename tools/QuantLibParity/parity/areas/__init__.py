@@ -1,0 +1,10 @@
+"""Comparison areas. Each module exposes ``run(harness, rec)``: run the InFine harness, compute the QuantLib side, ``rec.add`` rows.
+
+To add an area, create the module, write its C# counterpart in harness/Areas, and register it here and in
+harness/Program.cs (see README, "Adding a case").
+"""
+import collections
+
+from . import closedform, market, misc, models
+
+AREAS = collections.OrderedDict((m.NAME, m) for m in (closedform, models, market, misc))

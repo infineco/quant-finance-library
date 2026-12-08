@@ -89,3 +89,9 @@ ipch/
 # --- docfx ---
 docfx/_site/
 docfx/api/
+
+# --- QuantLib parity tool (tools/QuantLibParity): generated inputs/outputs and Python caches ---
+tools/QuantLibParity/out/
+__pycache__/
+*.pyc
+.venv/
