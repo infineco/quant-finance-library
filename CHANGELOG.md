@@ -10,6 +10,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Multi-factor and multi-asset Longstaff-Schwartz, on the host** (`LongstaffSchwartz`). `MultiFactorLongstaffSchwartz` prices
+  American and Bermudan options on one or several assets by least-squares Monte Carlo: `Train` fits the exercise rule, `Value`
+  prices it on independent paths (a genuinely low-biased estimate with its standard error), `Price` does both on the same paths
+  (the original estimator). The continuation value is regressed, over the in-the-money paths, on `PolynomialBasis` (all
+  monomials of total degree up to p in d state variables, optionally with the exercise value as an extra function) through
+  `MultiFactorRegressor`, which solves the least squares by Householder QR (`Numerics.QrDecomposition`, not normal equations)
+  with optional standardisation of the variables (`RegressionScaling`); a fit with too few paths or a rank-deficient design is
+  refused and that date never exercises early. Multi-asset exercise values are `IMultiAssetCashFlowSource` (`MaxCallCashFlow`,
+  `BasketCashFlow` call or put on a weighted basket), and `MultiAssetPaths.SimulateBlackScholes` builds correlated
+  Black-Scholes paths with the arithmetic of `CorrelatedLogNormalMath` and `CholeskyCorrelation`. None of it touches a Hybridizer
+  type, so it runs where the Hybridizer runtime does not load. The GPU algorithm and `QuadraticUnivariateRegressorStruct` are
+  unchanged (single factor, GPU stays on the quadratic regressor); a multi-factor GPU version is not provided. Validated
+  against the finite-difference engine (Bermudan and daily-exercise put: within the sampling error, with a low bias below 1e-3 of
+  the price), an exact one-dimensional reduction of the two-asset geometric-basket put, the two-asset Bermudan max call
+  benchmark of Broadie-Glasserman and Andersen-Broadie (8.08 / 13.90 / 21.34 for S0 = 90 / 100 / 110: LS 8.06 / 13.87 / 21.29,
+  standard errors 0.02-0.03), and, on the Hybridizer host path, the existing quadratic Longstaff-Schwartz (identical price to
+  6 digits).
+
 - **One-dimensional finite-difference engines** (new package `InFine.QuantFinance.Pde`). `FdBlackScholesVanillaEngine`
   prices European, American and Bermudan calls and puts; `FdBlackScholesBarrierEngine` prices the eight single-barrier
   types with a rebate, with continuous or discrete monitoring. The PDE is solved in `ln S` on a non-uniform grid

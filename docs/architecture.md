@@ -545,6 +545,17 @@ payoff exceeds the fitted continuation value. The sums needed for the regression
 executor's reductions, so the algorithm is the same on every executor. American call and put cash-flow sources
 are included. The 2016 benchmark material is under `research/`.
 
+`MultiFactorLongstaffSchwartz` is the host-side generalisation to several state variables and assets (CPU only; the GPU path stays
+on the quadratic univariate regressor). The regression basis is `PolynomialBasis` (monomials of total degree at most p in the
+spots, optionally plus the exercise value), fitted per exercise date on the in-the-money paths by Householder QR
+(`MultiFactorRegressor`, variables standardised by default so that spots of order 100 do not ruin the conditioning). Paths are a
+`MultiAssetPaths` (structure-of-arrays, asset d at date t in column `t * D + d`), simulated by
+`MultiAssetPaths.SimulateBlackScholes` with `CorrelatedLogNormalMath` and `CholeskyCorrelation`; the exercise value is an
+`IMultiAssetCashFlowSource` (`MaxCallCashFlow`, `BasketCashFlow`). `Train` then `Value` on independent paths gives a low-biased
+estimate; `Price` is the original in-sample estimator. A GPU version would reduce the Gram matrix and right-hand side of a
+fixed-maximum-size basis the way `QuadraticUnivariateRegressorStruct` reduces its 3 x 3 system, with the conditioning cost of the
+normal equations.
+
 ## Excel add-in
 
 `InFine.QuantFinance.Excel` is an Excel-DNA add-in exposing closed-form pricing, implied volatility, dates, curve
