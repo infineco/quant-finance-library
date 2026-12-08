@@ -19,6 +19,8 @@ namespace InFine.QuantFinance.QuantLibParity
             ["market"] = MarketArea.Run,
             ["models"] = ModelsArea.Run,
             ["misc"] = MiscArea.Run,
+            ["mesher"] = MesherArea.Run,
+            ["localvol"] = LocalVolArea.Run,
         };
 
         private static int Main(string[] args)
