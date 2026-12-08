@@ -87,7 +87,9 @@ Users describe markets and products with dates; kernels only see arrays of doubl
 are kept apart by project boundaries:
 
 - `InFine.QuantFinance.Market` is the host model: dates, holiday calendars, day counters, schedules, curve
-  instruments and bootstrapped curves. Idiomatic C# (exceptions, allocation, LINQ); it does not reference
+  instruments and bootstrapped curves (single-curve, or a forecast curve discounted on an exogenous one with
+  `PiecewiseYieldCurveBuilder.WithDiscountCurve`, which prices each `ICurveInstrument` with
+  `ImpliedRate(discountCurve, forecastCurve)`). Idiomatic C# (exceptions, allocation, LINQ); it does not reference
   Hybridizer, so it loads on any host.
 - `InFine.QuantFinance.Numerics` holds the allocation-free numerical kernels both sides share: the interpolation
   kernels, `DiscountCurveKernels`, which evaluate a curve stored as flat arrays, and `TridiagonalKernels` (Thomas

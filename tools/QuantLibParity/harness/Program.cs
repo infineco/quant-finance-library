@@ -19,6 +19,7 @@ namespace InFine.QuantFinance.QuantLibParity
             ["market"] = MarketArea.Run,
             ["overnight"] = OvernightArea.Run,
             ["ois"] = OisArea.Run,
+            ["multicurve"] = MulticurveArea.Run,
             ["models"] = ModelsArea.Run,
             ["misc"] = MiscArea.Run,
             ["mesher"] = MesherArea.Run,

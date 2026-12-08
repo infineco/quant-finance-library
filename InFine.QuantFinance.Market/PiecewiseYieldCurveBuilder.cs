@@ -14,11 +14,23 @@ namespace InFine.QuantFinance.Market
     /// Bootstraps an <see cref="InterpolatedDiscountCurve"/> so that it reprices a set of quoted instruments (deposits,
     /// FRAs, vanilla swaps, overnight indexed swaps...), one pillar per instrument at its <see cref="ICurveInstrument.MaturityDate"/>.
     /// <para>
-    /// Single-curve framework: the same curve discounts every cash flow and projects every floating rate (see
+    /// Single-curve framework by default: the same curve discounts every cash flow and projects every floating rate (see
     /// <see cref="VanillaSwap"/>). An OIS curve is the single-curve case of <see cref="OisSwap"/> (with an overnight
-    /// <see cref="Deposit"/> for the first pillar): the OIS rate is both the discounting and the projection rate. Multi-curve
-    /// stripping (OIS discounting plus forecast curves) is out of scope; it would solve a forecast curve with instruments priced
-    /// against a fixed, separately built discount curve.
+    /// <see cref="Deposit"/> for the first pillar): the OIS rate is both the discounting and the projection rate.
+    /// </para>
+    /// <para>
+    /// Multi-curve framework with <see cref="WithDiscountCurve"/>: the bootstrapped curve is a projection (forecast) curve, for
+    /// example 6M Euribor, and every instrument is priced against a fixed, separately built discount curve (the OIS curve),
+    /// through <see cref="ICurveInstrument.ImpliedRate(IYieldCurve, IYieldCurve)"/>. Only the pricing changes: the sweeps are
+    /// the same, so a local interpolation is still solved in one sweep.
+    /// </para>
+    /// <para>
+    /// Pillar. The pillar of an instrument is its <see cref="ICurveInstrument.MaturityDate"/>. For a <see cref="VanillaSwap"/> or a
+    /// <see cref="TenorBasisSwap"/> that is the later of the legs' last accrual ends, which are also their last payment dates (no
+    /// payment lag) and the end of the last floating fixing period (no fixing lag). It is QuantLib's
+    /// <c>Pillar::LastRelevantDate</c> for <c>SwapRateHelper</c>, <c>FraRateHelper</c>, <c>DepositRateHelper</c> and
+    /// <c>IborIborBasisSwapRateHelper</c>, checked on every business day of 2025-2026 (see tools/QuantLibParity). An
+    /// <see cref="OisSwap"/> pillar is its last payment date, one or two business days after the accrual end.
     /// </para>
     /// <para>
     /// Algorithm. The unknown at pillar <c>k</c> is its continuously compounded zero rate <c>z_k</c>
@@ -35,6 +47,7 @@ namespace InFine.QuantFinance.Market
     {
         private readonly List<(ICurveInstrument Instrument, double Quote)> _inputs = new();
         private CurveInterpolation _interpolation = CurveInterpolation.LogLinearDiscount;
+        private IYieldCurve? _discountCurve;
 
         /// <summary>Starts a curve seen from <paramref name="referenceDate"/>, measuring time with <paramref name="dayCounter"/>.</summary>
         public PiecewiseYieldCurveBuilder(DateOnly referenceDate, IDayCounter dayCounter)
@@ -66,6 +79,27 @@ namespace InFine.QuantFinance.Market
             _interpolation = interpolation;
             return this;
         }
+
+        /// <summary>
+        /// Switches to the multi-curve framework: the bootstrapped curve becomes a forecast curve and every instrument is priced
+        /// with <paramref name="discountCurve"/> as its (fixed, exogenous) discount curve, through
+        /// <see cref="ICurveInstrument.ImpliedRate(IYieldCurve, IYieldCurve)"/>. Without this call nothing changes.
+        /// </summary>
+        /// <param name="discountCurve">The discount curve, e.g. a bootstrapped OIS curve. It must have the builder's reference date.</param>
+        /// <exception cref="ArgumentException">The reference date of <paramref name="discountCurve"/> is not <see cref="ReferenceDate"/>.</exception>
+        public PiecewiseYieldCurveBuilder WithDiscountCurve(IYieldCurve discountCurve)
+        {
+            ArgumentNullException.ThrowIfNull(discountCurve);
+            if (discountCurve.ReferenceDate != ReferenceDate)
+                throw new ArgumentException(
+                    $"The discount curve is seen from {discountCurve.ReferenceDate}, not from the builder's reference date {ReferenceDate}.",
+                    nameof(discountCurve));
+            _discountCurve = discountCurve;
+            return this;
+        }
+
+        /// <summary>The exogenous discount curve set by <see cref="WithDiscountCurve"/>, or <c>null</c> in the single-curve framework.</summary>
+        public IYieldCurve? DiscountCurve => _discountCurve;
 
         /// <summary>Sets the Brent tolerance on pillar zero rates.</summary>
         public PiecewiseYieldCurveBuilder WithSolverTolerance(double tolerance)
@@ -154,7 +188,7 @@ namespace InFine.QuantFinance.Market
             var curve = CreateCurve(dates, times, zeros, n);
             var maxError = 0.0;
             foreach (var (instrument, quote) in inputs)
-                maxError = Math.Max(maxError, Math.Abs(instrument.ImpliedRate(curve) - quote));
+                maxError = Math.Max(maxError, Math.Abs(ImpliedRate(instrument, curve) - quote));
             return new BootstrapResult(curve, passes, lastChange, maxError);
         }
 
@@ -165,7 +199,7 @@ namespace InFine.QuantFinance.Market
             double Objective(double z)
             {
                 zeros[k] = z;
-                return instrument.ImpliedRate(CreateCurve(dates, times, zeros, pillarCount)) - quote;
+                return ImpliedRate(instrument, CreateCurve(dates, times, zeros, pillarCount)) - quote;
             }
             try
             {
@@ -176,6 +210,9 @@ namespace InFine.QuantFinance.Market
                 throw new InvalidOperationException($"Cannot solve the pillar {dates[k]} for the quote {quote}: {e.Message}", e);
             }
         }
+
+        private double ImpliedRate(ICurveInstrument instrument, IYieldCurve curve) =>
+            _discountCurve is null ? instrument.ImpliedRate(curve) : instrument.ImpliedRate(_discountCurve, curve);
 
         private InterpolatedDiscountCurve CreateCurve(DateOnly[] dates, double[] times, double[] zeros, int count)
         {

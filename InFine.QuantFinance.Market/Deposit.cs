@@ -25,13 +25,15 @@ namespace InFine.QuantFinance.Market
         /// <summary>
         /// A spot-starting deposit with market conventions: start = <paramref name="spotLag"/> business days after
         /// <paramref name="tradeDate"/> on <paramref name="calendar"/>; end = start + <paramref name="tenor"/>, rolled with
-        /// <paramref name="convention"/>. The day counter defaults to Actual/360.
+        /// <paramref name="convention"/>. The day counter defaults to Actual/360. With <paramref name="endOfMonth"/>, a month- or
+        /// year-based tenor from a start date that is the last business day of its month ends on the last business day of the
+        /// target month, as QuantLib's <c>Calendar::advance</c> does (the Euribor index rolls this way).
         /// </summary>
         public static Deposit FromTenor(DateOnly tradeDate, Period tenor, IHolidayCalendar calendar, int spotLag = 2,
             BusinessDayConvention convention = BusinessDayConvention.ModifiedFollowing, IDayCounter? dayCounter = null, bool endOfMonth = false)
         {
             var start = SpotDate(tradeDate, calendar, spotLag);
-            return new Deposit(start, tenor.AddTo(start, calendar, convention, endOfMonth), dayCounter ?? Market.DayCounter.Actual360);
+            return new Deposit(start, Advance(start, tenor, calendar, convention, endOfMonth), dayCounter ?? Market.DayCounter.Actual360);
         }
 
         /// <summary>The value date.</summary>
@@ -51,6 +53,18 @@ namespace InFine.QuantFinance.Market
 
         /// <inheritdoc />
         public double ImpliedRate(IYieldCurve curve) => SimpleForward(curve, StartDate, EndDate, YearFraction);
+
+        // QuantLib's Calendar::advance(date, period, convention, endOfMonth): for a month- or year-based period, when the end-of-month
+        // rule is set and the date is the last business day of its month (not necessarily the calendar month end), the result is the
+        // last business day of the target month; otherwise the period is added and the result rolled with the convention.
+        internal static DateOnly Advance(DateOnly date, Period period, IHolidayCalendar calendar, BusinessDayConvention convention, bool endOfMonth)
+        {
+            ArgumentNullException.ThrowIfNull(calendar);
+            var isMonthBased = period.Unit is PeriodUnit.Months or PeriodUnit.Years;
+            if (endOfMonth && isMonthBased && OisSwap.IsLastBusinessDayOfMonth(calendar, date))
+                return calendar.Adjust(period.AddTo(date).EndOfMonth(), BusinessDayConvention.Preceding);
+            return period.AddTo(date, calendar, convention);
+        }
 
         internal static DateOnly SpotDate(DateOnly tradeDate, IHolidayCalendar calendar, int spotLag)
         {

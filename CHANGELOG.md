@@ -52,9 +52,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `SsviVolatilitySurface` constructor overload) interpolates `theta_t` with the Fritsch-Carlson/Hyman monotone cubic
   already used by `Market`, so `theta'` and the local volatility have no jump at the pillars and calendar no-arbitrage is
   preserved. Linear interpolation stays the default and is unchanged.
+- **Multi-curve bootstrap: a forecast curve discounted on an exogenous curve** (`Market`). `PiecewiseYieldCurveBuilder.WithDiscountCurve`
+  bootstraps a projection curve (6M Euribor) while every instrument is priced against a fixed discount curve (the OIS curve),
+  through the new `ICurveInstrument.ImpliedRate(discountCurve, forecastCurve)`. It is a default interface method that returns the
+  single-curve `ImpliedRate(forecastCurve)`, right for `Deposit` and `ForwardRateAgreement` (as in QuantLib, they never use the
+  discounting curve); `VanillaSwap` and `OisSwap` implement it with their par rate on the two curves, so existing implementers and
+  callers are unaffected and a builder without `WithDiscountCurve` behaves as before. The pillar of an instrument stays its
+  `MaturityDate`, which is QuantLib's `Pillar::LastRelevantDate` on every business day of 2025-2026 for the Euribor deposit, FRAs,
+  swaps and basis swaps. The Euribor 6M curve (deposit, FRAs 6x12 and 12x18, swaps 2Y-50Y) built on an EStr curve reproduces QuantLib 1.44
+  (`SwapRateHelper(discountingCurve=...)`, `FraRateHelper`, `PiecewiseLogLinearDiscount` / `PiecewiseLinearZero`): discount factors
+  within 1e-11 relative and dual-curve par rates and NPVs of off-pillar and forward-starting swaps within 1e-12.
+- **`TenorBasisSwap`** (`Market`): a short-tenor Ibor leg plus a spread against a longer-tenor leg, the quote being the par spread
+  of the short leg. Given the curve of the longer tenor, it bootstraps the short-tenor curve (3M Euribor from the 6M curve and the OIS
+  curve) as `ICurveInstrument` with `WithDiscountCurve`; `FromTenor`, `ParSpread`, `Npv`, leg PVs and annuities. Matches QuantLib 1.44
+  `IborIborBasisSwapRateHelper` (spread on the bootstrapped base index) and `ql.IborLeg` legs priced on the two curves. The new
+  `multicurve` area of `tools/QuantLibParity` compares all of this.
 - **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 (closed
-  forms, models, market, overnight coupons, OIS swaps, numerics, risk statistics, finite-difference grids and Dupire
-  local volatility; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
+  forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, numerics, risk statistics,
+  finite-difference grids and Dupire local volatility; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
   computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
   entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
   `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
@@ -88,6 +103,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Euribor end-of-month rule and forward-start date** (`Market`). `Deposit.FromTenor` and `ForwardRateAgreement.FromTenors` with
+  `endOfMonth` only rolled to the end of the target month when the start date was a calendar month end; QuantLib's
+  `Calendar::advance` (hence its Euribor index) does it when the start is the last business day of its month, so a 6M deposit from
+  Friday 28 November 2025 ended on 28 May 2026 instead of 29 May. `VanillaSwap.FromForwardTenor` rolled the forward start with
+  the swap's ModifiedFollowing convention; QuantLib's `MakeVanillaSwap` / `SwapRateHelper` add the forward start to the spot date
+  as a plain period and roll it Following (Preceding if negative), so a 5Y forward start falling on Sunday 30 June 2030 is Monday
+  1 July, not Friday 28 June. Both now agree with QuantLib 1.44; other behaviour is unchanged.
 - **End-of-month schedules on a last business day, and dates that roll onto the same day** (`Market`). `ScheduleBuilder` with
   the end-of-month rule only snapped the interior dates when the anchor was a calendar month end; QuantLib also does it when
   the anchor is the last business day of its month (a Friday 30 October when the 31st is a Saturday), so a 18-month schedule

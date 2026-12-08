@@ -6,7 +6,7 @@ namespace InFine.QuantFinance.Market
     /// <summary>
     /// An overnight indexed swap (OIS): a fixed leg against the daily-compounded rate of an <see cref="OvernightIndex"/>
     /// (€STR, SOFR) plus an optional spread, both legs paid on their own schedule, each coupon <see cref="PaymentLagDays"/>
-    /// business days after its period end. It is a bootstrap input: <see cref="ImpliedRate"/> is the par fixed rate and
+    /// business days after its period end. It is a bootstrap input: <see cref="ImpliedRate(IYieldCurve)"/> is the par fixed rate and
     /// <see cref="MaturityDate"/> is the last payment date, QuantLib's <c>Pillar::LastRelevantDate</c> for an
     /// <c>OISRateHelper</c> (the discount factor at the last payment date is the unknown of the last pillar).
     /// <para>
@@ -155,7 +155,7 @@ namespace InFine.QuantFinance.Market
         }
 
         // QuantLib's Calendar::isEndOfMonth: the date is not before the last business day of its month.
-        private static bool IsLastBusinessDayOfMonth(IHolidayCalendar calendar, DateOnly date) =>
+        internal static bool IsLastBusinessDayOfMonth(IHolidayCalendar calendar, DateOnly date) =>
             date >= calendar.Adjust(date.EndOfMonth(), BusinessDayConvention.Preceding);
 
         private static DateOnly PaymentDate(IHolidayCalendar calendar, DateOnly periodEnd, int lagDays, BusinessDayConvention convention) =>
@@ -276,6 +276,13 @@ namespace InFine.QuantFinance.Market
 
         /// <inheritdoc />
         public double ImpliedRate(IYieldCurve curve) => ParRate(curve, curve);
+
+        /// <summary>
+        /// The par rate with separate curves: the swap is discounted on <paramref name="discountCurve"/> and its overnight rates
+        /// projected on <paramref name="forecastCurve"/>. It is what an OIS quote implies when the curve being bootstrapped is a
+        /// projection curve and the discount curve is given (see <see cref="PiecewiseYieldCurveBuilder.WithDiscountCurve"/>).
+        /// </summary>
+        public double ImpliedRate(IYieldCurve discountCurve, IYieldCurve forecastCurve) => ParRate(discountCurve, forecastCurve);
 
         /// <summary>
         /// The value at the discount curve's reference date: <c>N (overnight value - K A)</c> for a payer, the opposite for a receiver.
