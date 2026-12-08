@@ -35,6 +35,28 @@ namespace InFine.QuantFinance.Volatility
             return Slice(t).TotalVariance(k);
         }
 
+        /// <summary>
+        /// Relative step <c>h / t</c> of the central difference used by the default
+        /// <see cref="TotalVarianceTimeDerivative"/>: <c>1e-4</c>. The truncation error of a smooth surface is then
+        /// about <c>1e-8</c> of the derivative's scale and the rounding error about <c>1e-12</c>.
+        /// </summary>
+        public const double TimeDerivativeRelativeStep = 1e-4;
+
+        /// <summary>
+        /// <c>dw/dt</c> at fixed log-forward moneyness <paramref name="k"/>, for an expiry <paramref name="t"/>
+        /// (positive). This default is a central finite difference of <see cref="Slice"/> with the half-width
+        /// <c>h = <see cref="TimeDerivativeRelativeStep"/> t</c>; <see cref="SsviVolatilitySurface"/> and
+        /// <see cref="SviVolatilitySurface"/> override it with the analytic derivative. A surface that is only
+        /// piecewise smooth in <c>t</c> gets, with this default, the mean of its two one-sided derivatives within <c>h</c>
+        /// of a kink.
+        /// </summary>
+        public virtual double TotalVarianceTimeDerivative(double t, double k)
+        {
+            RequireTime(t, allowZero: false);
+            double h = TimeDerivativeRelativeStep * t;
+            return (Slice(t + h).TotalVariance(k) - Slice(t - h).TotalVariance(k)) / (2.0 * h);
+        }
+
         /// <summary>Black implied volatility for expiry <paramref name="t"/> (positive) and <paramref name="strike"/> (positive).</summary>
         public double ImpliedVolatility(double t, double strike)
         {

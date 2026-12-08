@@ -253,6 +253,13 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
   `SsviVolatilitySurface` interpolates the ATM total variance `theta`, so every expiry is an exact SSVI slice.
   Before the first and after the last pillar the SVI surface keeps the implied volatility flat at fixed `k`
   (`w` proportional to `t`) and the SSVI surface keeps the ATM implied volatility flat (`theta` proportional to `t`).
+- `LocalVolatilitySurface`: Dupire local volatility from the implied surface in total-variance form (Gatheral,
+  "The Volatility Surface", eq. 1.10), `sigma_loc^2 = (dw/dt) / g(k)` with `g` the butterfly function of
+  `ArbitrageChecks`, in `(t, k)` or `(t, S)` through the forward curve. `dw/dt` is `VolatilitySurface.TotalVarianceTimeDerivative`
+  (analytic for SSVI and SVI, a central difference otherwise). Calendar or butterfly arbitrage makes the value
+  floored, with the cause in `LocalVarianceEvaluation.Flags`; it is never NaN. `SsviThetaInterpolation.MonotoneCubic`
+  makes `theta_t` continuously differentiable (monotone, through the origin and the pillars, then a line of the end
+  slope) so the local volatility is continuous at the pillars; the default linear `theta_t` makes it jump there.
 
 ## Portfolio risk: covariance estimation
 

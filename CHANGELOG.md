@@ -17,6 +17,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `Fdm1dMesher.Concentrating` build a grid with its `Dplus` / `Dminus` spacings; the concentrated grid (Tavella-Randall,
   optionally with a node exactly on a strike, spot or barrier) matches QuantLib 1.44's `Concentrating1dMesher` node by
   node.
+- **Dupire local volatility on SSVI and SVI surfaces** (`Volatility`). `LocalVolatilitySurface` wraps any
+  `VolatilitySurface` and evaluates Gatheral's total-variance form of Dupire's formula (eq. 1.10) in `(t, k)` or
+  `(t, spot level)`; the denominator is the existing butterfly function `g(k)`. Points with butterfly or calendar
+  arbitrage are floored (denominator floor, minimum and maximum local variance) and reported through
+  `LocalVarianceEvaluation.Flags` / `TryLocalVariance`; the result is never NaN.
+- **`VolatilitySurface.TotalVarianceTimeDerivative(t, k)`** (`Volatility`): `dw/dt` at fixed log-forward moneyness.
+  Analytic on `SsviVolatilitySurface` (`theta'(t)` times the new `SsviParameters.TotalVarianceThetaDerivative`, which
+  includes `phi'(theta)`) and on `SviVolatilitySurface`; a central finite difference for any other surface.
+- **Monotone-cubic ATM total variance for SSVI** (`Volatility`). `SsviThetaInterpolation.MonotoneCubic` (new
+  `SsviVolatilitySurface` constructor overload) interpolates `theta_t` with the Fritsch-Carlson/Hyman monotone cubic
+  already used by `Market`, so `theta'` and the local volatility have no jump at the pillars and calendar no-arbitrage is
+  preserved. Linear interpolation stays the default and is unchanged.
 
 ### Fixed
 
