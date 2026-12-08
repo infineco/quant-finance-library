@@ -125,6 +125,20 @@ public class BondTests
     }
 
     [Fact]
+    public void InteriorStubCouponIsProRatedUnderIcma()
+    {
+        // 4% semiannual with an explicit first date off the backward grid: the coupon of the 3-month stub 20 Jun -> 20 Sep 2025
+        // is 2 x 92/184 = 1.0 per 100 (QuantLib 1.44 gives 1.0), not the full 2.0 of a regular period.
+        var schedule = new ScheduleBuilder(D.Of("2025-01-15"), D.Of("2026-09-20"))
+            .WithFrequency(Frequency.Semiannual).WithConvention(BusinessDayConvention.Unadjusted)
+            .WithFirstDate(D.Of("2025-06-20")).Build();
+        var bond = new FixedRateBond(schedule, 0.04);
+        Near(1.0, bond.Coupons[1].Amount, 1e-13);
+        Near(2.0, bond.Coupons[2].Amount, 1e-13);
+        Near(2.0, bond.Coupons[3].Amount, 1e-13);
+    }
+
+    [Fact]
     public void ExCouponTradingGivesNegativeAccruedAndDropsTheCoupon()
     {
         // 4% semiannual, 10 Jun / 10 Dec, 7 business days ex-coupon. The coupon of 10 Dec 2025 (Wednesday) goes ex on

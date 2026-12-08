@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   of a long stub ignored the end-of-month rule (six months before 28 February was 28 August, not 31 August), so a long
   first or last coupon on a month-end schedule had a slightly wrong year fraction. `DayCountContext.EndOfMonth` carries
   the rule; `Schedule` sets it.
+- **Interior stubs of schedules with an explicit first or next-to-last date** (`Market`). `ScheduleBuilder` marked every
+  interior period as regular, including the one between a Backward first date (or a Forward next-to-last date) and the
+  grid, so under Actual/Actual ICMA such a stub accrued a whole period: a 3-month stub on a semiannual bond paid 2.0
+  instead of 1.0 per 100. That period is now a stub, measured against the notional period on the grid side.
 - **Accrued interest of a coupon paid before the end of its period** (`Market`). With a payment date rolled back
   (Preceding, or ModifiedFollowing at a month end), `FixedRateBond.AccruedInterest` still accrued a coupon already paid
   to the seller, which made the clean price one coupon too low on those days. It is now minus the days to the end of the

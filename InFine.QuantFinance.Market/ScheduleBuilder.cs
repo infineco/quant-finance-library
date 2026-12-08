@@ -126,9 +126,14 @@ namespace InFine.QuantFinance.Market
             // A February boundary can be a month end even on a grid anchored on 28 August.
             var useMonthEnds = _endOfMonth && GridAnchor.IsEndOfMonth();
             var regular = new bool[unadjusted.Length - 1];
+            // Interior periods lie on the generation grid, hence are regular, except the one joining an explicit date on the side
+            // opposite the grid anchor (a Backward first date, or a next-to-last date under the other rules) to wherever the
+            // grid stopped: that one is a stub unless the explicit date happens to fall on the grid.
+            var joinsFirstDate = _firstDate is not null && _rule == DateGenerationRule.Backward ? 1 : -1;
+            var joinsNextToLastDate = _nextToLastDate is not null && _rule != DateGenerationRule.Backward ? regular.Length - 2 : -1;
             for (var i = 0; i < regular.Length; i++)
                 regular[i] = _tenor is not { } tenor || _rule == DateGenerationRule.Zero
-                    || (i > 0 && i < regular.Length - 1)
+                    || (i > 0 && i < regular.Length - 1 && i != joinsFirstDate && i != joinsNextToLastDate)
                     || Shift(tenor, _rule, useMonthEnds, unadjusted[i], +1) == unadjusted[i + 1]
                     || Shift(tenor, _rule, useMonthEnds, unadjusted[i + 1], -1) == unadjusted[i];
 

@@ -212,6 +212,33 @@ public class ScheduleTests
     }
 
     [Fact]
+    public void BackwardFirstDateOffTheGridLeavesAnInteriorStub()
+    {
+        // The grid runs backward from 20 Sep 2026 (20 Mar 2026, 20 Sep 2025) and stops before the first date 20 Jun 2025, so the
+        // second period 20 Jun -> 20 Sep 2025 is a 3-month stub although it is not at either end of the schedule.
+        var schedule = Unadjusted("2025-01-15", "2026-09-20", Frequency.Semiannual).WithFirstDate(D.Of("2025-06-20")).Build();
+        Assert.Equal(Dates("2025-01-15", "2025-06-20", "2025-09-20", "2026-03-20", "2026-09-20"), schedule.UnadjustedDates);
+        Assert.Equal(new[] { false, false, true, true }, Enumerable.Range(0, 4).Select(schedule.IsRegular).ToArray());
+        // ICMA: the stub (92 days) is measured against the notional period ending on its grid date, 20 Mar -> 20 Sep 2025
+        // (184 days): 92 / (2 x 184) = 0.25, not the 0.5 of a whole semiannual period. Same value as QuantLib 1.44.
+        Assert.Equal(92 / 368.0, schedule.GetAccrualPeriods(DayCounter.ActualActualIcma)[1].YearFraction, Tol);
+    }
+
+    [Fact]
+    public void ForwardNextToLastDateOffTheGridLeavesAnInteriorStub()
+    {
+        // The grid runs forward from 15 Jan 2025 (15 Jul 2025, 15 Jan 2026, 15 Jul 2026) and stops before the next-to-last date
+        // 15 Oct 2026, so the fourth period 15 Jul -> 15 Oct 2026 is a 3-month stub.
+        var schedule = Unadjusted("2025-01-15", "2026-12-20", Frequency.Semiannual)
+            .WithRule(DateGenerationRule.Forward).WithNextToLastDate(D.Of("2026-10-15")).Build();
+        Assert.Equal(Dates("2025-01-15", "2025-07-15", "2026-01-15", "2026-07-15", "2026-10-15", "2026-12-20"), schedule.UnadjustedDates);
+        Assert.Equal(new[] { true, true, true, false, false }, Enumerable.Range(0, 5).Select(schedule.IsRegular).ToArray());
+        // ICMA: the stub (92 days) is measured against the notional period starting on its grid date, 15 Jul 2026 -> 15 Jan 2027
+        // (184 days): 92 / (2 x 184) = 0.25.
+        Assert.Equal(92 / 368.0, schedule.GetAccrualPeriods(DayCounter.ActualActualIcma)[3].YearFraction, Tol);
+    }
+
+    [Fact]
     public void IcmaStubsFollowTheNotionalPeriodRules()
     {
         // Short front stub 1 Mar -> 15 Jul 2025: 136 days of the notional 15 Jan -> 15 Jul 2025 (181 days).
