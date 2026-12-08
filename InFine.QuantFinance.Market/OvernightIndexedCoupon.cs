@@ -24,11 +24,17 @@ namespace InFine.QuantFinance.Market
     /// <c>L</c> business days of the index calendar.
     /// </description></item>
     /// <item><description>
-    /// <b>Observation shift</b>: the weights are the day counts between the shifted dates (the observation period), not
-    /// between the interest dates, and the compounded rate is annualised over the observation period
-    /// (<see cref="ObservationYearFraction"/>) instead of the accrual period. Without it the weights are the accrual
-    /// day counts, whose sum is the accrual period, whatever the lookback. The coupon amount always accrues over the
-    /// accrual period.
+    /// <b>Observation shift</b>, which needs a lookback to mean anything: the weights are the day counts between the
+    /// shifted dates (the observation period), not between the interest dates, and the compounded rate is annualised
+    /// over the observation period (<see cref="ObservationYearFraction"/>) instead of the accrual period. Without it the
+    /// weights are the accrual day counts, whose sum is the accrual period, whatever the lookback. With a zero lookback the
+    /// shift changes nothing. The coupon amount always accrues over the accrual period.
+    /// <para>
+    /// QuantLib 1.44 caveat: <c>OvernightIndexedCoupon</c> with <c>applyObservationShift</c> and <i>no</i> lookback argument
+    /// (null, not 0), on accrual dates that are not business days, weights the fixings over the unclipped value dates but
+    /// divides by the accrual period, which overstates the rate (3.6% for a 3.0% curve in a two-week test). This library follows
+    /// the explicit <c>lookbackDays = 0</c> behaviour of QuantLib instead, which is the plain unshifted coupon.
+    /// </para>
     /// </description></item>
     /// <item><description>
     /// <b>Lockout</b> of <c>K</c> business days: the fixings of the last <c>K</c> days are replaced by the fixing of the day
@@ -68,7 +74,7 @@ namespace InFine.QuantFinance.Market
         /// <param name="spread">Added to the compounded rate.</param>
         /// <param name="lookbackDays">Lookback in business days, zero for none.</param>
         /// <param name="lockoutDays">Lockout in business days, zero for none.</param>
-        /// <param name="observationShift">True for the observation-shift weights and annualisation; without lookback it changes nothing on business-day accrual dates.</param>
+        /// <param name="observationShift">True for the observation-shift weights and annualisation; has no effect without a lookback.</param>
         /// <param name="dayCounter">Convention of the weights and of the accrual period; the index day counter when <c>null</c>.</param>
         /// <exception cref="ArgumentException">The accrual period is empty or reversed, or the lockout is not smaller than the number of days of the period.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The notional or the spread is not finite, or a lookback or lockout is negative.</exception>
@@ -119,11 +125,14 @@ namespace InFine.QuantFinance.Market
             _weights = new double[n];
             _fixingDates = new DateOnly[n];
             var observed = 0.0;
+            // The shifted dates weight the fixings only when there is a lookback to shift by; without one the observation
+            // period is the accrual period, whose interest dates are the value dates clipped at both ends (QuantLib
+            // 1.44 with an explicit lookbackDays = 0; the two differ only for accrual dates that are not business days).
+            var shifted = observationShift && lookbackDays > 0;
             for (var i = 0; i < n; i++)
             {
-                // Interest dates: the value dates, clipped to the accrual period at both ends.
-                var from = observationShift ? _observationDates[i] : i == 0 ? accrualStart : valueDates[i];
-                var to = observationShift ? _observationDates[i + 1] : i == n - 1 ? accrualEnd : valueDates[i + 1];
+                var from = shifted ? _observationDates[i] : i == 0 ? accrualStart : valueDates[i];
+                var to = shifted ? _observationDates[i + 1] : i == n - 1 ? accrualEnd : valueDates[i + 1];
                 _weights[i] = DayCounter.YearFraction(from, to);
                 observed += _weights[i];
                 _fixingDates[i] = i < n - lockoutDays ? _observationDates[i] : _fixingDates[n - lockoutDays - 1];
@@ -131,7 +140,7 @@ namespace InFine.QuantFinance.Market
             ObservationYearFraction = observed;
             _telescopic = lockoutDays == 0
                 && ReferenceEquals(DayCounter, index.DayCounter)
-                && (observationShift || (lookbackDays == 0 && accrualStart == first && accrualEnd == last));
+                && (shifted || (lookbackDays == 0 && accrualStart == first && accrualEnd == last));
         }
 
         /// <summary>The overnight index.</summary>

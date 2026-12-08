@@ -41,7 +41,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   with a spread added to the compounded rate and the ISDA 2021 variants: lookback, lockout (rate cut-off) and observation
   shift; past fixings come from the history, future ones from the curve, with an exact `P(start) / P(end)` shortcut
   when there is no lockout. `OvernightLeg.Build` creates a leg from a `Schedule` with a payment lag. Results agree with
-  QuantLib 1.44 `OvernightIndexedCoupon` within 1e-12 on the rate (125 cases, observed 1e-14).
+  QuantLib 1.44 `OvernightIndexedCoupon` within 1e-12 on the rate (149 unit cases and 120 random ones in
+  `tools/QuantLibParity`, observed 1e-14). An observation shift without lookback changes nothing, as in QuantLib with an
+  explicit `lookbackDays = 0`; QuantLib with the argument left null overstates the rate on accrual dates that are not
+  business days, which is not reproduced.
 - **`UsGovernmentSecuritiesCalendar`** (`Market`), the SIFMA bond-market calendar (`Instance`) and the SOFR calendar
   (`Sofr`), matching QuantLib 1.44 `UnitedStates(GovernmentBond)` and `UnitedStates(SOFR)` on every day from 1990 to 2070.
   The NYSE calendar does not fit SOFR (Columbus and Veterans days, Good Friday).

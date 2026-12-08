@@ -34,15 +34,17 @@ a `--dotnet` wrapper that runs the harness DLL in an x64 container (the build st
 
 ## What it covers
 
-753 comparisons in six areas. The first four (680 rows) reproduce the original one-off study (679 rows; the extra row is the
-third Act/Act ICMA coupon schedule below, which that study checked by hand but did not record); `mesher` and `localvol`
-(73 rows) were added with the finite-difference grids and the Dupire local volatility.
+1122 comparisons in seven areas. 680 come from the original one-off study, which had 679 (the extra row is the third
+Act/Act ICMA coupon schedule below, which that study checked by hand but did not record); the 4 US calendar rows and the
+365 `overnight` rows were added with the overnight index, and `mesher` and `localvol` (73 rows) with the
+finite-difference grids and the Dupire local volatility.
 
 | Area | Compared with QuantLib | Rows |
 |---|---|---:|
 | `closedform` | Black-Scholes price and Greeks, Black-76, implied vols, Reiner-Rubinstein barriers, geometric Asians, lookbacks (incl. r = q), Margrabe, Stulz; normal CDF/PDF/inverse, bivariate normal (with an mpmath 40-digit arbiter) | 175 |
 | `models` | Heston COS vs `AnalyticHestonEngine`/`COSHestonEngine`, Heston calibration, Hull-White (ZC options, caps/floors, Jamshidian swaptions, calibration), Monte Carlo payoffs (European, Asians, barriers, lookbacks, variance swap, baskets, rainbow, Heston Euler), Longstaff-Schwartz put vs finite-difference Bermudan | 198 |
-| `market` | TARGET/NYSE/London/WeekendsOnly/joint calendars 1990-2060, adjust/advance/business days between/`Period.AddTo`, IMM dates, 12 day counters (thousands of date pairs), schedules (stubs, EOM, first/next-to-last date, ThirdWednesday), compounding, `FlatForward`, deposit/FRA/swap/bond/zero-coupon/FRN on a flat curve, bootstrap (3 interpolations), interpolators, Act/Act ICMA coupons on irregular schedules | 227 |
+| `market` | TARGET/NYSE/London/WeekendsOnly/US GovernmentBond/US SOFR/joint calendars 1990-2060, adjust/advance/business days between/`Period.AddTo`, IMM dates, 12 day counters (thousands of date pairs), schedules (stubs, EOM, first/next-to-last date, ThirdWednesday), compounding, `FlatForward`, deposit/FRA/swap/bond/zero-coupon/FRN on a flat curve, bootstrap (3 interpolations), interpolators, Act/Act ICMA coupons on irregular schedules | 231 |
+| `overnight` | Compounded overnight coupons (`OvernightIndexedCoupon`) vs `ql.OvernightLeg` for `ql.Estr` and `ql.Sofr`: 120 seeded random coupons (lookback, lockout, observation shift, spread, past and forecast fixings, dates on and off the business-day grid), rate, amount and number of fixing days; plus the observation-shift-without-lookback quirk of QuantLib (allowlisted) | 365 |
 | `misc` | Sobol (Joe-Kuo D6), Brownian bridge, Cholesky/eigen/nearest correlation, interpolation, BFGS/LM, raw SVI and calibration, Student-t/chi-squared/ln Gamma, historical and Gaussian VaR/ES, sample covariance | 80 |
 | `mesher` | `Fdm1dMesher.Uniform` / `Concentrating` vs `Uniform1dMesher` / `Concentrating1dMesher`, node by node: the unit-test configurations plus 30 seeded random ones (sizes 3-300, concentration point inside or on an end, requirePoint true/false); one row per configuration (worst node) | 39 |
 | `localvol` | Dupire local volatility on SSVI: 9 points vs `ql.LocalVolSurface` over a bicubic `ql.BlackVarianceSurface` (QuantLib differentiates its own interpolation, observed 5.1e-6 relative: `close`, not an independent closed form), and 25 points vs an independent mpmath Dupire in call-price form (finite differences of Black prices from the exact SSVI formula, `identical`) | 34 |

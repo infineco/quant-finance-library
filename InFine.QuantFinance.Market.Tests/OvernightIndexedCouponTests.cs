@@ -177,6 +177,24 @@ public class OvernightIndexedCouponTests
     }
 
     [Fact]
+    public void ObservationShiftWithoutLookbackIsTheUnshiftedCoupon()
+    {
+        // Saturday 18 May to Saturday 1 June 2024: the first and last value dates are Fri 17 May and Mon 3 June, but the
+        // weights stay clipped to the 14-day accrual period (QuantLib 1.44 with lookbackDays = 0).
+        var index = OvernightIndex.Sofr();
+        var plain = new OvernightIndexedCoupon(index, new DateOnly(2024, 5, 18), new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 1), 1.0);
+        var shifted = new OvernightIndexedCoupon(index, new DateOnly(2024, 5, 18), new DateOnly(2024, 6, 1), new DateOnly(2024, 6, 1), 1.0, 0.0, 0, 0, true);
+        Assert.Equal(plain.Weights.ToArray(), shifted.Weights.ToArray());
+        Assert.Equal(plain.FixingDates.ToArray(), shifted.FixingDates.ToArray());
+        Assert.Equal(14.0 / 360, shifted.ObservationYearFraction, 1e-15);
+        Assert.Equal(shifted.AccrualYearFraction, shifted.ObservationYearFraction, 1e-15);
+        Assert.Equal(2.0 / 360, shifted.Weights[0], 1e-15);
+        Assert.Equal(1.0 / 360, shifted.Weights[^1], 1e-15);
+        var curve = new FlatForward(new DateOnly(2024, 3, 15), 0.03, DayCounter.Actual365Fixed);
+        Assert.Equal(plain.Rate(curve), shifted.Rate(curve), 0.0);
+    }
+
+    [Fact]
     public void MissingPastFixingNamesTheDate()
     {
         var index = OvernightIndex.Sofr();

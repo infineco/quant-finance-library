@@ -5,7 +5,10 @@ namespace InFine.QuantFinance.Market.Tests;
 /// (<c>ql.OvernightLeg</c> with a single-period <c>ql.Schedule([start, end])</c>, converted with
 /// <c>ql.as_overnight_indexed_coupon</c>; nominal 1e6; <c>ql.Sofr</c> or <c>ql.Estr</c> on the curve below; day counter
 /// Actual/360; spread added to the compounded rate, i.e. <c>compoundSpreadDaily=False</c>; lookbackDays, lockoutDays and
-/// applyObservationShift passed as given, the lookback left to its default (null) when 0).
+/// applyObservationShift passed as given; lookbackDays is always passed, 0 when there is none: with observation shift and
+/// accrual dates that are not business days, QuantLib 1.44 treats an explicit 0 like no shift (weights clipped to the accrual
+/// period) but a null lookback differently (unclipped weights divided by the accrual period, an overstated rate); the library
+/// follows the explicit 0, see the <c>shiftNoLookback</c> cases).
 /// <para>
 /// Curve (reference date and evaluation date = <see cref="Valuation"/>): flat, <c>ql.FlatForward(ref, 0.03, Actual365Fixed)</c>,
 /// or non-flat, <c>ql.DiscountCurve</c> (log-linear on discount factors, Actual365Fixed) through the pillars of
@@ -163,5 +166,29 @@ internal static class OvernightCouponReferenceData
         new("s_goodFriday2023_lb2s", "SOFR", "2023-03-01", true, "2023-04-03", "2023-04-12", 0.0, 2, 0, true, 1, 0.031585638019787546, 789.6409504946887, 6, 738608, 738615, 4431671, 43),
         new("s_goodFriday2026_lb2s", "SOFR", "2026-03-02", true, "2026-03-30", "2026-04-08", 0.0, 2, 0, true, 1, 0.030927495457680528, 773.1873864420132, 6, 739700, 739707, 4438223, 43),
         new("e_easter2024_lb2s", "ESTR", "2024-03-15", true, "2024-03-27", "2024-04-04", 0.0, 2, 0, true, 1, 0.03026554997132891, 672.5677771406424, 4, 738969, 738972, 2955882, 26),
+        new("s_shiftNoLookback_satFri_lo0_sp0", "SOFR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0, 0, 0, true, 1, 0.031720276769317594, 1145.454438892024, 9, 739022, 739035, 6651259, 64),
+        new("s_shiftNoLookback_satFri_lo2_sp0", "SOFR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0, 0, 2, true, 1, 0.031720276769317594, 1145.454438892024, 9, 739022, 739033, 6651256, 64),
+        new("s_shiftNoLookback_satFri_lo0_sp25", "SOFR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0025, 0, 0, true, 1, 0.0342202767693176, 1235.7322166698018, 9, 739022, 739035, 6651259, 64),
+        new("s_shiftNoLookback_satFri_lo2_sp25", "SOFR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0025, 0, 2, true, 1, 0.0342202767693176, 1235.7322166698018, 9, 739022, 739033, 6651256, 64),
+        new("s_shiftNoLookback_monSat_lo0_sp0", "SOFR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0, 0, 0, true, 1, 0.031718897804555723, 1057.296593485191, 9, 739025, 739036, 6651273, 60),
+        new("s_shiftNoLookback_monSat_lo2_sp0", "SOFR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0, 0, 2, true, 1, 0.03171866491030517, 1057.2888303435057, 9, 739025, 739034, 6651270, 60),
+        new("s_shiftNoLookback_monSat_lo0_sp25", "SOFR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0025, 0, 0, true, 1, 0.034218897804555726, 1140.6299268185242, 9, 739025, 739036, 6651273, 60),
+        new("s_shiftNoLookback_monSat_lo2_sp25", "SOFR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0025, 0, 2, true, 1, 0.034218664910305174, 1140.6221636768391, 9, 739025, 739034, 6651270, 60),
+        new("s_shiftNoLookback_satSat_lo0_sp0", "SOFR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0, 0, 0, true, 1, 0.03172185804499897, 1233.6278128610709, 10, 739022, 739036, 7390295, 74),
+        new("s_shiftNoLookback_satSat_lo2_sp0", "SOFR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0, 0, 2, true, 1, 0.031721658386195194, 1233.6200483520354, 10, 739022, 739034, 7390292, 74),
+        new("s_shiftNoLookback_satSat_lo0_sp25", "SOFR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0025, 0, 0, true, 1, 0.03422185804499897, 1330.8500350832933, 10, 739022, 739036, 7390295, 74),
+        new("s_shiftNoLookback_satSat_lo2_sp25", "SOFR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0025, 0, 2, true, 1, 0.034221658386195196, 1330.8422705742578, 10, 739022, 739034, 7390292, 74),
+        new("e_shiftNoLookback_satFri_lo0_sp0", "ESTR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0, 0, 0, true, 1, 0.031720276769317594, 1145.454438892024, 10, 739022, 739035, 7390291, 68),
+        new("e_shiftNoLookback_satFri_lo2_sp0", "ESTR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0, 0, 2, true, 1, 0.031720276769317594, 1145.454438892024, 10, 739022, 739033, 7390288, 68),
+        new("e_shiftNoLookback_satFri_lo0_sp25", "ESTR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0025, 0, 0, true, 1, 0.0342202767693176, 1235.7322166698018, 10, 739022, 739035, 7390291, 68),
+        new("e_shiftNoLookback_satFri_lo2_sp25", "ESTR", "2024-03-15", true, "2024-05-18", "2024-05-31", 0.0025, 0, 2, true, 1, 0.0342202767693176, 1235.7322166698018, 10, 739022, 739033, 7390288, 68),
+        new("e_shiftNoLookback_monSat_lo0_sp0", "ESTR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0, 0, 0, true, 1, 0.031718897804555723, 1057.296593485191, 10, 739025, 739036, 7390305, 65),
+        new("e_shiftNoLookback_monSat_lo2_sp0", "ESTR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0, 0, 2, true, 1, 0.03171866491030517, 1057.2888303435057, 10, 739025, 739034, 7390302, 65),
+        new("e_shiftNoLookback_monSat_lo0_sp25", "ESTR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0025, 0, 0, true, 1, 0.034218897804555726, 1140.6299268185242, 10, 739025, 739036, 7390305, 65),
+        new("e_shiftNoLookback_monSat_lo2_sp25", "ESTR", "2024-03-15", true, "2024-05-20", "2024-06-01", 0.0025, 0, 2, true, 1, 0.034218664910305174, 1140.6221636768391, 10, 739025, 739034, 7390302, 65),
+        new("e_shiftNoLookback_satSat_lo0_sp0", "ESTR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0, 0, 0, true, 1, 0.03172185804499897, 1233.6278128610709, 11, 739022, 739036, 8129327, 79),
+        new("e_shiftNoLookback_satSat_lo2_sp0", "ESTR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0, 0, 2, true, 1, 0.031721658386195194, 1233.6200483520354, 11, 739022, 739034, 8129324, 79),
+        new("e_shiftNoLookback_satSat_lo0_sp25", "ESTR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0025, 0, 0, true, 1, 0.03422185804499897, 1330.8500350832933, 11, 739022, 739036, 8129327, 79),
+        new("e_shiftNoLookback_satSat_lo2_sp25", "ESTR", "2024-03-15", true, "2024-05-18", "2024-06-01", 0.0025, 0, 2, true, 1, 0.034221658386195196, 1330.8422705742578, 11, 739022, 739034, 8129324, 79),
     ];
 }

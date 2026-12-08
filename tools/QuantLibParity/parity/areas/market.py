@@ -26,6 +26,8 @@ def run(h, rec):
     NYSE = ql.UnitedStates(ql.UnitedStates.NYSE)
     UK_SET = ql.UnitedKingdom(ql.UnitedKingdom.Settlement)
     CAL = {"TARGET": TARGET, "NYSE": NYSE, "London": UK_SET, "WeekendsOnly": ql.WeekendsOnly(),
+           "US GovernmentBond": ql.UnitedStates(ql.UnitedStates.GovernmentBond),
+           "US SOFR": ql.UnitedStates(ql.UnitedStates.SOFR),
            "TARGET+London": ql.JointCalendar(TARGET, UK_SET), "TARGET+NYSE": ql.JointCalendar(TARGET, NYSE)}
     CONV = {"Unadjusted": ql.Unadjusted, "Following": ql.Following, "ModifiedFollowing": ql.ModifiedFollowing,
             "Preceding": ql.Preceding, "ModifiedPreceding": ql.ModifiedPreceding}
@@ -54,6 +56,8 @@ def run(h, rec):
         "NYSE": "",
         "London": "QuantLib UnitedKingdom(Settlement)",
         "WeekendsOnly": "",
+        "US GovernmentBond": "QuantLib UnitedStates(GovernmentBond)",
+        "US SOFR": "QuantLib UnitedStates(SOFR): every Good Friday closed (GovernmentBond keeps the first-Friday-of-April ones open)",
         "TARGET+London": "QuantLib JointCalendar(TARGET, UK Settlement, JoinHolidays)",
         "TARGET+NYSE": "QuantLib JointCalendar(TARGET, UnitedStates.NYSE)",
     }

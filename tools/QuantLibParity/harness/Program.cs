@@ -9,7 +9,7 @@ namespace InFine.QuantFinance.QuantLibParity
     /// Entry point of the InFine side of the QuantLib parity tool.
     /// Usage: <c>QuantLibParity.Harness &lt;area&gt; &lt;output.json&gt; [inputs.json] [--skip-ls]</c>.
     /// The Python driver (tools/QuantLibParity/run.py) calls it once per area; <c>inputs.json</c> is written by the Python
-    /// side for the areas whose cases are generated there (models, misc).
+    /// side for the areas whose cases are generated there (models, misc, overnight).
     /// </summary>
     internal static class Program
     {
@@ -17,6 +17,7 @@ namespace InFine.QuantFinance.QuantLibParity
         {
             ["closedform"] = ClosedFormArea.Run,
             ["market"] = MarketArea.Run,
+            ["overnight"] = OvernightArea.Run,
             ["models"] = ModelsArea.Run,
             ["misc"] = MiscArea.Run,
             ["mesher"] = MesherArea.Run,

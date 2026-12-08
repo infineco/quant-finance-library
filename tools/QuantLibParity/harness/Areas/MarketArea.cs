@@ -23,6 +23,8 @@ namespace InFine.QuantFinance.QuantLibParity
                 ["NYSE"] = NyseCalendar.Instance,
                 ["London"] = LondonCalendar.Instance,
                 ["WeekendsOnly"] = WeekendsOnlyCalendar.Instance,
+                ["US GovernmentBond"] = UsGovernmentSecuritiesCalendar.Instance,
+                ["US SOFR"] = UsGovernmentSecuritiesCalendar.Sofr,
                 ["TARGET+London"] = new JointCalendar(TargetCalendar.Instance, LondonCalendar.Instance),
                 ["TARGET+NYSE"] = new JointCalendar(TargetCalendar.Instance, NyseCalendar.Instance),
             };

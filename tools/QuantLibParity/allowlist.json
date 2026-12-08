@@ -2,6 +2,13 @@
   "_doc": "Documented differences between InFine and QuantLib. Each entry covers `rows` rows of one area/item (case = fnmatch glob or list of globs). A covered row must be a numeric gap (or one of allow_raw); the gate fails if an entry matches a different number of rows or a row stopped differing, so this file cannot rot. See README.md, 'Updating the allowlist'.",
   "entries": [
     {
+      "id": "overnight-shift-without-lookback-off-grid",
+      "area": "overnight",
+      "item": "Overnight coupon rate (lookback unset, shift, off-grid)",
+      "rows": 2,
+      "why": "QuantLib 1.44 OvernightIndexedCoupon with applyObservationShift=True and lookbackDays left null, on accrual dates that are not business days (here Saturday to Saturday), weights the fixings over the unclipped value dates but divides by the accrual period, so the rate is overstated (about 3.6% on a 3.0% curve). With an explicit lookbackDays=0 QuantLib clips the weights to the accrual period like an unshifted coupon, which is what InFine does and what the 'explicit lookbackDays=0' rows prove (identical). On business-day accrual dates the two QuantLib paths agree."
+    },
+    {
       "id": "asian-strike-first-fixing-in-future",
       "area": "closedform",
       "item": "Geometric Asian, discrete (average strike)",
