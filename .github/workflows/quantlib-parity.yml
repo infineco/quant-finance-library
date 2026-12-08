@@ -16,6 +16,7 @@ on:
       - 'InFine.QuantFinance.Volatility/**'
       - 'InFine.QuantFinance.Models/**'
       - 'InFine.QuantFinance.Numerics/**'
+      - 'InFine.QuantFinance.Pde/**'
       - 'InFine.QuantFinance.Random/**'
       - 'InFine.QuantFinance.Risk/**'
       - 'InFine.QuantFinance.LongstaffSchwartz/**'

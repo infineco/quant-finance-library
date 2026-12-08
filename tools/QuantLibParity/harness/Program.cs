@@ -25,6 +25,7 @@ namespace InFine.QuantFinance.QuantLibParity
             ["mesher"] = MesherArea.Run,
             ["localvol"] = LocalVolArea.Run,
             ["ratesvol"] = RatesVolArea.Run,
+            ["pde"] = PdeArea.Run,
         };
 
         private static int Main(string[] args)

@@ -59,6 +59,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and Bermudan within 1e-4 of the Richardson limit; dividends within 3e-4), an exact-transition quadrature for discrete
   barriers and dividends, and Broadie-Glasserman-Kou as a sanity bound. The American price is first order in time (the
   projection), which is documented.
+- **Heston finite-difference engine** (`Pde`). `FdHestonVanillaEngine` prices European, American and Bermudan calls and
+  puts under Heston (v0, kappa, theta, xi, rho) with deterministic rate and yield (flat or `IRateFunction`), on a tensor
+  grid in `ln S` and `v` (`PdeGrid` for the spot axis; the variance axis is a sinh concentration around 0 and v0 up to
+  the mean plus 6 standard deviations of the square-root process). The time stepping is ADI (`HestonAdiScheme`): modified
+  Craig-Sneyd (default, theta 1/3, second order, unconditionally stable with the mixed derivative), Hundsdorfer-Verwer,
+  Craig-Sneyd and Douglas, with an explicit mixed derivative and two tridiagonal sweeps per step through
+  `TridiagonalKernels` (work arrays allocated once per call, the step allocates nothing); the first steps use fully
+  implicit half-steps. The degenerate `v = 0` boundary is handled as in QuantLib's `FdmHestonOp` (convection-reaction row
+  with the upwind forward difference, no condition imposed). `HestonPdeResult` gives price, delta, gamma, the sensitivity
+  to the initial variance and vega, and the whole solution (`ValueAt`). Against the COS price (4096 terms, which agrees
+  with QuantLib's `AnalyticHestonEngine`): second-order convergence when the Feller condition holds (error 8e-5 on a
+  price of 8.6 at 200 steps x 800 x 200 nodes, 3e-4 at 100 x 400 x 100), about order 1 when it is violated, and a slow
+  1e-2 on a xi = 1 stress case (QuantLib's engine is as far from the analytic price there); against QuantLib 1.44
+  `FdHestonVanillaEngine` American prices agree to 4e-4 at a fine grid and to 1e-3 at 100 x 200 x 100.
 
 - **Tridiagonal solver and finite-difference grids** (`Numerics`), the building blocks of the PDE engines.
   `TridiagonalKernels.Solve` (Thomas algorithm) and `Multiply` are allocation-free kernel code on caller-owned arrays,
@@ -102,8 +116,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `multicurve` area of `tools/QuantLibParity` compares all of this.
 - **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 (closed
   forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, rates volatility quotes, numerics, risk
-  statistics, finite-difference grids and Dupire local volatility; the README lists the areas and their row counts): a
-  C# harness computes the InFine values, Python
+  statistics, finite-difference grids and engines, Dupire local volatility; the README lists the areas and their row
+  counts): a C# harness computes the InFine values, Python
 - **Bachelier (normal) model and normal implied volatility** (`ClosedForm`). `BachelierKernels` (allocation-free, with
   `PriceAt` / `PriceArray`, `GreeksAt` / `GreeksArray` and `ImpliedVolatilityAt` / `ImpliedVolatilityArray` `[EntryPoint]`
   loops for the GPU) and the validating host API `Bachelier.Price` / `Greeks` price calls and puts on a forward that may be
@@ -123,6 +137,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   normal-volatility swaption grid reaches the same `(a, sigma)` as `ql.JamshidianSwaptionEngine` with `ql.LevenbergMarquardt`.
   forms, models, market, overnight coupons, OIS swaps, numerics, risk statistics, finite-difference grids, Dupire
   local volatility and the finite-difference prices under it; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
+  forms, models, market, overnight coupons, OIS swaps, numerics, risk statistics, finite-difference grids, Dupire
+  local volatility and the finite-difference engines (Black-Scholes and Heston); the README lists the areas and their row counts): a C# harness computes the InFine values, Python
   computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
   entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
   `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not

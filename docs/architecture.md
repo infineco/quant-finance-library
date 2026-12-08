@@ -299,7 +299,7 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
 
 ## Finite-difference PDE engines
 
-`InFine.QuantFinance.Pde` solves the Black-Scholes PDE in `x = ln S`,
+`InFine.QuantFinance.Pde` solves the Black-Scholes PDE (and, below, the Heston PDE) in `x = ln S`,
 `V_t + a V_xx + (r - q - a) V_x - r V = 0` with `a = sigma(t, S)^2 / 2`, on a non-uniform grid, backwards from the payoff to
 `t = 0`. It depends on `ClosedForm` (option type, barrier kernels), `Market` (`IYieldCurve`), `Numerics` (the tridiagonal
 solver and `Fdm1dMesher`) and `Volatility` (only for the `LocalVolatilities.FromSurface` adapter below; the dependency goes
@@ -353,9 +353,32 @@ delegate).
   `FdBlackScholesVanillaEngine(localVol=True)` over a bicubic `BlackVarianceSurface` to within QuantLib's own interpolation error
   (about 1e-3 of the price, see the `localvol` area of `tools/QuantLibParity`).
 
+- **Heston: `FdHestonVanillaEngine`.** The two-dimensional equation in `x = ln S` and `v`,
+  `u_tau = v/2 u_xx + (r - q - v/2) u_x + xi^2 v/2 u_vv + kappa (theta - v) u_v + rho xi v u_xv - r u`, solved on a tensor grid
+  (node `(i, j)` at `j * nx + i`): the spot axis is a `PdeGrid` (same domain rules as the 1D engines, with the expected average
+  variance as volatility), the variance axis runs from 0 to the largest `E[v_t] + 6 sd[v_t]` (exact moments of the square-root
+  process) and is concentrated around `v = 0` and `v0` (`FdHestonOptions.VarianceDensity`). Time stepping is ADI
+  (`HestonAdiScheme`): the operator is split in the mixed derivative `F0` (explicit, central differences in both directions), the
+  spot direction `F1` and the variance direction `F2` (implicit, each a tridiagonal system per grid line solved by
+  `TridiagonalKernels.Solve` with offset/stride on the contiguous or strided lines of the array). Default modified Craig-Sneyd with
+  `theta = 1/3`, Hundsdorfer-Verwer (`theta = 1/2 + sqrt(3)/6`), Craig-Sneyd and Douglas as options (In 't Hout and Welfert 2007;
+  Haentjens and In 't Hout 2012); the first steps after the payoff are two fully implicit half-steps of the Douglas scheme
+  (`DampingSteps`). Boundaries: the value is linear in `S` at both ends of the spot axis; at `v = 0`, which the process reaches
+  when `2 kappa theta < xi^2`, the diffusion terms vanish and the row is the convection-reaction equation with the forward
+  (upwind) difference, as in QuantLib's `FdmHestonOp`, with no condition imposed; at the top of the variance axis the second
+  derivative is dropped and the backward difference is used. The drift of the variance is centred where the cell Peclet number
+  allows and upwinded elsewhere. American exercise projects on the whole grid after every step. `HestonPdeResult` reads price,
+  delta, gamma and the variance sensitivity (vega) at `(S0, v0)` from the tensor cubic through 4 x 4 nodes.
+  Accuracy (100 notional, against the COS price with 4096 terms): second order in time and space when the Feller condition holds
+  (3e-4 at 100 steps x 400 x 100 nodes, 8e-5 at 200 x 800 x 200, the spot error being that of the 1D engine); order about 1 when it
+  is violated (1e-3 to 2e-3 at 100 x 400 x 100 for a Feller ratio 0.3 to 0.5), and about 1e-2 for a ratio of 0.08 (QuantLib's
+  engine is as far off there), because the solution is not smooth at `v = 0` and the boundary row is first order.
+
 The references used by the tests are the Black-Scholes and barrier closed forms, QuantLib 1.44 `FdBlackScholesVanillaEngine` (European
 with dividends, American and Bermudan, the American ones on the Richardson limit), and an exact-transition quadrature written for
 the tests (`DiscreteBarrierReference`), which prices discretely monitored knock-outs with dividends without a time discretisation.
+The Heston engine is compared with the COS pricer of `ClosedForm` and with QuantLib 1.44 `FdHestonVanillaEngine` (equal grids,
+fine grids and the Richardson limit of the American price), the 1D and Heston engines also in `tools/QuantLibParity` (`pde` area).
 
 ## Portfolio risk: covariance estimation
 

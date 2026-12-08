@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>One-dimensional finite-difference pricing under Black-Scholes and local volatility: theta scheme with Rannacher start, European, American, Bermudan, barrier and discrete-dividend options with Greeks read from the grid.</Description>
+    <Description>Finite-difference pricing under Black-Scholes and local volatility (theta scheme with Rannacher start; European, American, Bermudan, barrier and discrete-dividend options) and under Heston (ADI schemes; European, American, Bermudan options), with Greeks read from the grid.</Description>
   </PropertyGroup>
 
   <!--

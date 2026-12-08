@@ -160,7 +160,7 @@ solution.
 | `Payoffs` | Monte Carlo payoffs, pathwise and adjoint Greeks. |
 | `LongstaffSchwartz` | Least-squares Monte Carlo for American options. |
 | `Market` | Host-side dates, calendars, day counters, schedules, yield curves. |
-| `Pde` | Finite-difference Black-Scholes engines: European, American, Bermudan, barriers, discrete dividends, local volatility. |
+| `Pde` | Finite-difference engines: Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) and Heston (ADI, European, American, Bermudan). |
 | `Volatility` | SVI / SSVI surfaces, arbitrage checks, calibration. |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR, stress tests. |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance, Black-Litterman. |

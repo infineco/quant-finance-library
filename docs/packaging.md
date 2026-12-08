@@ -20,7 +20,7 @@ whether the package references it directly (the others get it transitively when 
 | `Payoffs` | Monte Carlo payoffs (vanillas, Asian, barrier, lookback, baskets, autocallables), pathwise and adjoint Greeks | `Models`, `Scheduling` | yes |
 | `LongstaffSchwartz` | Least-squares Monte Carlo for American options | `Models`, `Payoffs`, `Scheduling` | yes |
 | `Market` | Dates, calendars, day counters, schedules, curve instruments, yield curves | `Numerics` | no |
-| `Pde` | One-dimensional Black-Scholes finite-difference engines (European, American, Bermudan, barriers, discrete dividends, local volatility) and their allocation-free per-step kernels | `ClosedForm`, `Market`, `Numerics`, `Volatility` | no |
+| `Pde` | Finite-difference engines: one-dimensional Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) with allocation-free per-step kernels, and a two-dimensional Heston ADI engine (European, American, Bermudan) | `ClosedForm`, `Market`, `Numerics`, `Volatility` | no |
 | `Volatility` | SVI / SSVI slices and surfaces, arbitrage checks, calibration, Dupire local volatility and its host Monte Carlo | `ClosedForm`, `Market`, `Numerics` | via `ClosedForm` |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR by full revaluation, stress tests | `ClosedForm`, `Numerics`, `Random` | yes |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance optimisation, Black-Litterman | `Numerics`, `Risk` | via `Risk` |
