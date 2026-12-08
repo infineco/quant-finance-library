@@ -35,6 +35,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
   `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
   part of `QuantFinance.sln` and is not shipped.
+- **Overnight indices and compounded overnight coupons** (`Market`). `OvernightIndex` (name, fixing calendar, day counter,
+  history of past fixings with a clear error naming a missing date, daily forecast from an `IYieldCurve`) with the
+  `Estr()` (TARGET) and `Sofr()` factories. `OvernightIndexedCoupon` compounds the daily fixings over the accrual period
+  with a spread added to the compounded rate and the ISDA 2021 variants: lookback, lockout (rate cut-off) and observation
+  shift; past fixings come from the history, future ones from the curve, with an exact `P(start) / P(end)` shortcut
+  when there is no lockout. `OvernightLeg.Build` creates a leg from a `Schedule` with a payment lag. Results agree with
+  QuantLib 1.44 `OvernightIndexedCoupon` within 1e-12 on the rate (125 cases, observed 1e-14).
+- **`UsGovernmentSecuritiesCalendar`** (`Market`), the SIFMA bond-market calendar (`Instance`) and the SOFR calendar
+  (`Sofr`), matching QuantLib 1.44 `UnitedStates(GovernmentBond)` and `UnitedStates(SOFR)` on every day from 1990 to 2070.
+  The NYSE calendar does not fit SOFR (Columbus and Veterans days, Good Friday).
 
 ### Fixed
 
