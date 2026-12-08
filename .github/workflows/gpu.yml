@@ -66,18 +66,28 @@ jobs:
 
       - name: Generate the CUDA satellite, build and test
         run: |
-          set -o pipefail
+          set -euo pipefail
           rm -rf TestResults
-          status=0
-          docker run --rm --gpus all -v "$PWD":/work -w /work "$IMAGE" bash -lc '
+          # A containerized runner and the host Docker daemon do not share workspace paths.
+          # Copy only tracked sources, not .git or other local files.
+          container=$(docker create --gpus all -w /work "$IMAGE" bash -lc '
             set -euo pipefail
             dotnet build InFine.QuantFinance.Cuda/InFine.QuantFinance.Cuda.csproj -c Release -p:HybridizeCuda=true
             dotnet build QuantFinance.sln -c Release
             dotnet test QuantFinance.sln -c Release --no-build --logger "trx" --results-directory TestResults
-          ' || status=$?
-          # The container runs as root: hand the workspace back so the runner can clean it.
-          docker run --rm -v "$PWD":/work -w /work "$IMAGE" chown -R "$(id -u):$(id -g)" /work || true
-          exit $status
+          ')
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          git archive --prefix=work/ HEAD | docker cp - "$container:/"
+
+          status=0
+          docker start -a "$container" || status=$?
+          # A stopped container can still provide partial results from a failing test run.
+          docker cp "$container:/work/TestResults" TestResults || {
+            if [ "$status" -eq 0 ]; then status=1; fi
+          }
+          mkdir -p artifacts
+          docker cp "$container:/work/artifacts/cuda" artifacts/ || true
+          exit "$status"
 
       - name: Upload test results
         if: always()
