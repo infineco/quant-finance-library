@@ -83,6 +83,22 @@ namespace InFine.QuantFinance.Volatility
         }
 
         /// <summary>
+        /// Exact <c>dw/dt</c> at fixed <paramref name="k"/>: the secant slope <c>(w_{i+1}(k) - w_i(k)) / (T_{i+1} - T_i)</c>
+        /// between pillars, <c>w_1(k) / T_1</c> before the first pillar and <c>w_n(k) / T_n</c> from the last one on. The
+        /// derivative jumps at a pillar; there it is the right derivative (the next segment's slope).
+        /// </summary>
+        public override double TotalVarianceTimeDerivative(double t, double k)
+        {
+            RequireTime(t, allowZero: false);
+            int n = _maturities.Length;
+            if (t < _maturities[0]) return _slices[0].TotalVariance(k) / _maturities[0];
+            if (t >= _maturities[n - 1]) return _slices[n - 1].TotalVariance(k) / _maturities[n - 1];
+            int i = Array.BinarySearch(_maturities, t);
+            int lower = i >= 0 ? i : ~i - 1;
+            return (_slices[lower + 1].TotalVariance(k) - _slices[lower].TotalVariance(k)) / (_maturities[lower + 1] - _maturities[lower]);
+        }
+
+        /// <summary>
         /// Calendar check between consecutive pillars on <paramref name="grid"/>; by the remarks this covers every
         /// expiry. Returns one result per pair (pillar i, pillar i + 1).
         /// </summary>

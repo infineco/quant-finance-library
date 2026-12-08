@@ -31,7 +31,7 @@
     because MSBuild evaluates this file before the project body and the shared metadata below depends on the answer.
   -->
   <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' == 'true'">
-    <QfPackableProjects>;InFine.QuantFinance.Arithmetic;InFine.QuantFinance.Scheduling;InFine.QuantFinance.Numerics;InFine.QuantFinance.Random;InFine.QuantFinance.ClosedForm;InFine.QuantFinance.Models;InFine.QuantFinance.Payoffs;InFine.QuantFinance.LongstaffSchwartz;InFine.QuantFinance.Market;InFine.QuantFinance.Volatility;InFine.QuantFinance.Risk;InFine.QuantFinance.Portfolio;InFine.QuantFinance.TimeSeries;InFine.QuantFinance.Backtesting;</QfPackableProjects>
+    <QfPackableProjects>;InFine.QuantFinance.Arithmetic;InFine.QuantFinance.Scheduling;InFine.QuantFinance.Numerics;InFine.QuantFinance.Random;InFine.QuantFinance.ClosedForm;InFine.QuantFinance.Models;InFine.QuantFinance.Payoffs;InFine.QuantFinance.LongstaffSchwartz;InFine.QuantFinance.Market;InFine.QuantFinance.Pde;InFine.QuantFinance.Volatility;InFine.QuantFinance.Risk;InFine.QuantFinance.Portfolio;InFine.QuantFinance.TimeSeries;InFine.QuantFinance.Backtesting;</QfPackableProjects>
     <QfPackable Condition="$(QfPackableProjects.Contains(';$(MSBuildProjectName);'))">true</QfPackable>
     <IsPackable>false</IsPackable>
     <IsPackable Condition="'$(QfPackable)' == 'true'">true</IsPackable>

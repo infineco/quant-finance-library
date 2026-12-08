@@ -29,13 +29,21 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
   dividend rho, vanna, volga), implied volatility, barrier, geometric Asian and lookback options, Heston by Fourier
   cosine with calibration. Algorithmic differentiation: forward-mode duals, pathwise Monte Carlo Greeks and hand-written
   adjoint (reverse-mode) Greeks (110 sensitivities for 1.36 valuations in the [benchmark](docs/architecture.md)).
+- **Finite differences.** One-dimensional Black-Scholes PDE engines on a concentrated non-uniform grid (Crank-Nicolson with
+  Rannacher start): European, American, Bermudan, barriers with rebate (continuous or discrete monitoring), discrete
+  dividends, local volatility `sigma(t, S)`; allocation-free per-step kernels. Heston on a two-dimensional grid by ADI
+  (Craig-Sneyd family): European, American, Bermudan.
 - **Volatility.** SVI and SSVI slices and surfaces, butterfly and calendar arbitrage checks, calibration of one expiry
-  or of a whole surface that is arbitrage-free by construction (SSVI).
+  or of a whole surface that is arbitrage-free by construction (SSVI), Dupire local volatility from the surface, used by the
+  PDE engines and by Monte Carlo diffusions (CPU and GPU).
 - **Rates and curves.** Dates, holiday calendars (TARGET, NYSE, London), day counters, schedules, deposits, FRAs, swaps,
-  bonds, bootstrapped yield curves; one-factor Hull-White with caps, floors, swaptions (Jamshidian) and calibration.
+  bonds, overnight (€STR, SOFR) and OIS swaps, bootstrapped yield curves including a Euribor curve discounted on an OIS curve
+  and tenor basis swaps; Bachelier and shifted Black volatility quotes; one-factor Hull-White with caps, floors, swaptions
+  (Jamshidian) and calibration, on one curve or on two (OIS discounting, Euribor projection).
 - **Exotics and multi-asset.** Monte Carlo (MRG32K3A, Philox, scrambled Sobol, Brownian bridge) for European, Asian,
   barrier and lookback options, variance swaps, baskets, best-of / worst-of, Athena and Phoenix autocallables; correlated
-  log-normal and Heston diffusions; Longstaff-Schwartz American options; Margrabe, Stulz and geometric-basket references.
+  log-normal and Heston diffusions; Longstaff-Schwartz American options (single factor, quadratic regression; multi-factor and
+  multi-asset Bermudan options by QR regression, on the host); Margrabe, Stulz and geometric-basket references.
 - **Risk.** Sample, EWMA and Ledoit-Wolf covariance, historical and parametric VaR and ES with Euler decomposition,
   Monte Carlo VaR by full revaluation, scenario stress tests with attribution and reverse stress.
 - **Portfolio construction.** Risk parity and risk budgeting, a Goldfarb-Idnani quadratic-programming solver,
@@ -45,6 +53,11 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
 - **Excel add-in.** `QF.*` worksheet functions for pricing, implied volatility, dates, curves, SVI fitting, VaR / ES and
   Monte Carlo VaR, shipped as an `.xll` ([guide](docs/excel.md)).
 
+- **QuantLib cross-check.** [`tools/QuantLibParity`](tools/QuantLibParity/README.md) re-runs the library against QuantLib 1.44
+  (curves, swaps, Hull-White, Black / Bachelier, Heston, PDE engines, local volatility) and fails on any unexplained
+  difference; it is not part of the solution or of the packages. [`docs/quantlib-comparison.md`](docs/quantlib-comparison.md)
+  maps the features of both libraries domain by domain.
+
 Details by area: [docs/architecture.md](docs/architecture.md). What each release adds: [CHANGELOG.md](CHANGELOG.md).
 
 ## Same C# on CPU and GPU
@@ -52,8 +65,9 @@ Details by area: [docs/architecture.md](docs/architecture.md). What each release
 The compute kernels are ordinary C# (no GPU-specific language): no allocation, no exceptions, behaviour composed through
 generics. Hybridizer turns them into a CUDA satellite library, and every GPU entry point is tested against its CPU
 counterpart (for example Black-Scholes prices on 100,003 options agree to 2.7e-13 relative; the Philox random words and
-the bootstrap results match bit for bit). The full suite gives 1556 passed, 10 skipped, 0 failed on both a Windows and a
-Linux GPU machine ([how](docs/gpu.md)).
+the bootstrap results match bit for bit). The full suite gave 2256 passed, 10 skipped, 0 failed on the Linux GPU machine (RTX 3060 Ti,
+December 2026, with the PDE engines, the OIS curves, the local volatility diffusion and the batched GPU PDE), and an
+earlier 1556 passed, 10 skipped on both a Windows and a Linux GPU machine ([how](docs/gpu.md)).
 
 Measured speed-up on heavy workloads, GPU end to end (host-device copies included) against all CPU cores, BenchmarkDotNet
 0.15.8, .NET 8, double precision:
@@ -85,8 +99,9 @@ dotnet test QuantFinance.sln -c Release          # GPU/MKL tests are skipped, no
 dotnet run -c Release --project samples/01-OptionPricing
 ```
 
-[`samples/`](samples/README.md) has five console programs with expected output: option pricing and Greeks, a yield-curve
-bootstrap, a volatility surface, Monte Carlo VaR (CPU, and GPU when available) and a backtest.
+[`samples/`](samples/README.md) has seven console programs with expected output: option pricing and Greeks, a post-LIBOR
+EStr / Euribor curve set with a dual-curve Hull-White calibration, a volatility surface, Monte Carlo VaR (CPU, and GPU when
+available), a backtest, a Dupire local volatility, and finite-difference engines against their references.
 
 The same price from your own code:
 
@@ -129,8 +144,8 @@ the function reference: [docs/excel.md](docs/excel.md).
 
 ## NuGet packages
 
-Fourteen libraries are packaged as `InFine.QuantFinance.<Name>` (`Arithmetic`, `Scheduling`, `Numerics`, `Random`,
-`ClosedForm`, `Models`, `Payoffs`, `LongstaffSchwartz`, `Market`, `Volatility`, `Risk`, `Portfolio`, `TimeSeries`,
+Fifteen libraries are packaged as `InFine.QuantFinance.<Name>` (`Arithmetic`, `Scheduling`, `Numerics`, `Random`,
+`ClosedForm`, `Models`, `Payoffs`, `LongstaffSchwartz`, `Market`, `Pde`, `Volatility`, `Risk`, `Portfolio`, `TimeSeries`,
 `Backtesting`), versioned from git tags and published on [nuget.org](https://www.nuget.org/packages?q=InFine.QuantFinance) (the
 `.nupkg` files are also attached to each [GitHub release](https://github.com/infineco/quant-finance-library/releases)):
 
@@ -150,14 +165,15 @@ solution.
 | --- | --- |
 | `Arithmetic` | Forward-mode dual numbers (`Dual`, `Dual4`). |
 | `Scheduling` | Executors (sequential, single- and multi-block parallel), `alignedindex`, reductions. |
-| `Numerics` | Allocation-free interpolation and curve kernels, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix. |
+| `Numerics` | Allocation-free interpolation, curve and tridiagonal-solver kernels, finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix. |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers. |
-| `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, Heston, Hull-White, barrier / Asian / lookback, multi-asset references. |
-| `Models` | Kernel concepts and diffusions (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) with their adjoints. |
+| `ClosedForm` | Black-Scholes-Merton, Black-76 (shifted too), Bachelier (normal), implied volatility, Heston, Hull-White, barrier / Asian / lookback, multi-asset references. |
+| `Models` | Kernel concepts and diffusions (Black-Scholes-Merton, Heston, local volatility, correlated log-normal, Hull-White) with their adjoints. |
 | `Payoffs` | Monte Carlo payoffs, pathwise and adjoint Greeks. |
-| `LongstaffSchwartz` | Least-squares Monte Carlo for American options. |
-| `Market` | Host-side dates, calendars, day counters, schedules, yield curves. |
-| `Volatility` | SVI / SSVI surfaces, arbitrage checks, calibration. |
+| `LongstaffSchwartz` | Least-squares Monte Carlo for American options (GPU single factor; host multi-factor and multi-asset). |
+| `Market` | Host-side dates, calendars, day counters, schedules, overnight indices, OIS / tenor-basis swaps, single- and dual-curve yield curves. |
+| `Pde` | Finite-difference engines: Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) and Heston (ADI, European, American, Bermudan). |
+| `Volatility` | SVI / SSVI surfaces, arbitrage checks, calibration, Dupire local volatility. |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR, stress tests. |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance, Black-Litterman. |
 | `TimeSeries` | Performance statistics, GARCH, factor regression. |
@@ -167,15 +183,16 @@ solution.
 | `TestSupport`, `*.Tests`, `Coherence.Tests` | xUnit tests, including the GPU = CPU checks; tests needing a GPU or MKL are skipped when absent. |
 | [`benchmarks/`](benchmarks/InFine.QuantFinance.Benchmarks/README.md) | BenchmarkDotNet suites (closed form, diffusion, adjoint Greeks, CPU vs GPU). |
 | [`samples/`](samples/README.md) | Console samples and Excel workbooks. |
-| [`tools/`](tools) | Generator of the Excel sample workbooks. |
+| [`tools/`](tools) | Generator of the Excel sample workbooks; [`QuantLibParity`](tools/QuantLibParity/README.md), the comparison with QuantLib (Python, outside the solution). |
 
 All project names start with `InFine.QuantFinance.`. The design (concepts pattern, executors, memory layout, kernels
 versus host code) is described in [docs/architecture.md](docs/architecture.md).
 
 ## Status and known limitations
 
-Pre-1.0: the public API may change between minor versions. Equity-style products and a short-rate model are covered;
-there is no multi-curve rates, credit or FX coverage. See the [roadmap](ROADMAP.md).
+Pre-1.0: the public API may change between minor versions. Equity-style products, multi-curve rates (OIS discounting, Euribor
+forecast curves), a short-rate model and finite-difference engines (Black-Scholes, Heston) are covered; there is no credit or FX
+coverage, and no rates smile model (SABR). See the [roadmap](ROADMAP.md).
 
 - **Hybridizer community edition.** It is free to use; for commercial use, contact the publisher
   ([Hybridizer](https://hybridizer.io/)). Its limits: CUDA only (no AVX or OMP binaries), and no

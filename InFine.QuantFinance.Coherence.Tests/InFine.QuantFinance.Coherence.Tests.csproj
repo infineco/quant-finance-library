@@ -21,6 +21,7 @@
     <ProjectReference Include="..\InFine.QuantFinance.Random\InFine.QuantFinance.Random.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Scheduling\InFine.QuantFinance.Scheduling.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.TestSupport\InFine.QuantFinance.TestSupport.csproj" />
+    <ProjectReference Include="..\InFine.QuantFinance.Volatility\InFine.QuantFinance.Volatility.csproj" />
   </ItemGroup>
 
 </Project>

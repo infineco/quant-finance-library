@@ -4,7 +4,7 @@ This document lists the NuGet packages, explains how versions are derived and de
 
 ## Packages
 
-Fourteen libraries are packed, all with the id `InFine.QuantFinance.<Name>`, the same version, target `net8.0` and are
+Fifteen libraries are packed, all with the id `InFine.QuantFinance.<Name>`, the same version, target `net8.0` and are
 MIT-licensed. Each one ships the assembly, its XML documentation, a README and an icon, and a `.snupkg` with symbols.
 Dependencies on the other packages are the project references; the `Hybridizer.Runtime.CUDAImports` column shows
 whether the package references it directly (the others get it transitively when they depend on one that does).
@@ -13,14 +13,15 @@ whether the package references it directly (the others get it transitively when 
 | --- | --- | --- | --- |
 | `Arithmetic` | Forward-mode dual numbers `Dual` and `Dual4` | none | no |
 | `Scheduling` | Parallel executors, `alignedindex`, reductions | none | yes |
-| `Numerics` | Allocation-free numerical kernels (interpolation, discount-curve evaluation), Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix | none | no |
+| `Numerics` | Allocation-free numerical kernels (interpolation, discount-curve evaluation, tridiagonal solver), finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix | none | no |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers | `ClosedForm` | yes |
-| `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, barrier / Asian / lookback, Heston, Hull-White, multi-asset references | `Arithmetic`, `Numerics`, `Scheduling` | yes |
+| `ClosedForm` | Black-Scholes-Merton, Black-76 (shifted too), Bachelier (normal), implied volatility, barrier / Asian / lookback, Heston, Hull-White (one and two curves), multi-asset references | `Arithmetic`, `Numerics`, `Scheduling` | yes |
 | `Models` | Diffusion kernels (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) and their adjoints | `ClosedForm`, `Numerics`, `Scheduling` | yes |
 | `Payoffs` | Monte Carlo payoffs (vanillas, Asian, barrier, lookback, baskets, autocallables), pathwise and adjoint Greeks | `Models`, `Scheduling` | yes |
-| `LongstaffSchwartz` | Least-squares Monte Carlo for American options | `Models`, `Payoffs`, `Scheduling` | yes |
-| `Market` | Dates, calendars, day counters, schedules, curve instruments, yield curves | `Numerics` | no |
-| `Volatility` | SVI / SSVI slices and surfaces, arbitrage checks, calibration | `ClosedForm`, `Market`, `Numerics` | via `ClosedForm` |
+| `LongstaffSchwartz` | Least-squares Monte Carlo for American options (quadratic regression, the Hybridizer-compiled path) and multi-factor, multi-asset Bermudan options (QR regression, host only) | `Models`, `Payoffs`, `Scheduling` | yes |
+| `Market` | Dates, calendars, day counters, schedules, overnight indices, curve instruments (deposits, FRAs, swaps, OIS and tenor basis swaps), single- and dual-curve yield curves | `Numerics` | no |
+| `Pde` | Finite-difference engines: one-dimensional Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) with allocation-free per-step kernels, a two-dimensional Heston ADI engine (European, American, Bermudan), and a batched one-dimensional kernel for the GPU | `ClosedForm`, `Market`, `Numerics`, `Volatility` | yes |
+| `Volatility` | SVI / SSVI slices and surfaces, arbitrage checks, calibration, Dupire local volatility and its host Monte Carlo | `ClosedForm`, `Market`, `Numerics` | via `ClosedForm` |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR by full revaluation, stress tests | `ClosedForm`, `Numerics`, `Random` | yes |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance optimisation, Black-Litterman | `Numerics`, `Risk` | via `Risk` |
 | `TimeSeries` | Performance statistics, GARCH, factor regression | `Numerics`, `Risk` | via `Risk` |

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    InFine side of the QuantLib parity tool (tools/QuantLibParity). Computes the library's values for each comparison area
+    and writes them as JSON; the Python scripts compute the QuantLib side and compare. Not part of QuantFinance.sln on
+    purpose (keeps the main build fast), not packed, not shipped. Run it through tools/QuantLibParity/run.py.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>InFine.QuantFinance.QuantLibParity</RootNamespace>
+    <AssemblyName>QuantLibParity.Harness</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Hybridizer.Runtime.CUDAImports: the Longstaff-Schwartz harness allocates its aligned storage directly. -->
+    <PackageReference Include="Hybridizer.Runtime.CUDAImports" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Scheduling\InFine.QuantFinance.Scheduling.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Numerics\InFine.QuantFinance.Numerics.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Random\InFine.QuantFinance.Random.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.ClosedForm\InFine.QuantFinance.ClosedForm.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Models\InFine.QuantFinance.Models.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Payoffs\InFine.QuantFinance.Payoffs.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.LongstaffSchwartz\InFine.QuantFinance.LongstaffSchwartz.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Market\InFine.QuantFinance.Market.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Volatility\InFine.QuantFinance.Volatility.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Risk\InFine.QuantFinance.Risk.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.TimeSeries\InFine.QuantFinance.TimeSeries.csproj" />
+  </ItemGroup>
+</Project>

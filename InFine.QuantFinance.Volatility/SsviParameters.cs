@@ -50,6 +50,25 @@ namespace InFine.QuantFinance.Volatility
         /// <summary><c>phi(theta) = eta / (theta^gamma (1 + theta)^(1 - gamma))</c>, for <c>theta &gt; 0</c>.</summary>
         public double Phi(double theta) => Eta / (Math.Pow(theta, Gamma) * Math.Pow(1.0 + theta, 1.0 - Gamma));
 
+        /// <summary><c>d phi / d theta = -phi (gamma / theta + (1 - gamma) / (1 + theta))</c>, for <c>theta &gt; 0</c>.</summary>
+        public double PhiDerivative(double theta) => -Phi(theta) * (Gamma / theta + (1.0 - Gamma) / (1.0 + theta));
+
+        /// <summary>
+        /// <c>dw / d theta</c> at fixed log-forward moneyness <paramref name="k"/>, including the dependence of
+        /// <c>phi(theta)</c> on <c>theta</c>:
+        /// <c>w / theta + (theta / 2)(rho k + k (phi k + rho) / sqrt((phi k + rho)^2 + 1 - rho^2)) phi'(theta)</c>.
+        /// Multiplied by <c>theta'(t)</c> it is the time derivative of the surface at fixed <c>k</c>.
+        /// </summary>
+        public double TotalVarianceThetaDerivative(double k, double theta)
+        {
+            double phi = Phi(theta);
+            double x = phi * k + Rho;
+            double root = Math.Sqrt(x * x + 1.0 - Rho * Rho);
+            double w = 0.5 * theta * (1.0 + Rho * phi * k + root);
+            double dwdPhi = 0.5 * theta * k * (Rho + x / root);
+            return w / theta + dwdPhi * PhiDerivative(theta);
+        }
+
         /// <summary>The slice of ATM total variance <paramref name="theta"/> (positive).</summary>
         public SsviSlice Slice(double theta)
         {

@@ -1,0 +1,7 @@
+# Python side of the QuantLib parity tool. QuantLib is the reference: keep it pinned so a new release never changes
+# the verdicts silently (bump it deliberately, run the tool, review the diff of the summary).
+QuantLib==1.44
+# numpy: seeded input generation and independent reference computations (quantile, Dykstra projection).
+numpy>=1.26
+# mpmath: 40-digit arbiter for the normal distribution functions.
+mpmath>=1.3

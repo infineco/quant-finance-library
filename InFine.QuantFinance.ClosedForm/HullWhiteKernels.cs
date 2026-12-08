@@ -33,6 +33,25 @@ namespace InFine.QuantFinance.ClosedForm
     /// <c>a</c> must be positive; <c>a = 0</c> is accepted as the Ho-Lee limit (B(t, T) = T - t). <c>sigma = 0</c> gives the
     /// deterministic limit (intrinsic values on the forward curve).
     /// </para>
+    /// <para>
+    /// <b>Two curves.</b> The short rate lives on the discounting (OIS) curve <c>D(0, t)</c>; the forecasting curve <c>F(0, t)</c>
+    /// of a floating index (Euribor) enters through a deterministic basis. For a period <c>[S, E]</c> the model assumes that the
+    /// ratio of the forecast to the discount forward factors is not random:
+    /// <c>F(t, S) / F(t, E) = rho(S, E) D(t, S) / D(t, E)</c> with <c>rho(S, E) = (F(0, S) / F(0, E)) (D(0, E) / D(0, S))</c>,
+    /// so that <c>1 + tau L(t; S, E) = rho(S, E) / D(t, E; S)</c> where <c>D(t, E; S)</c> is the OIS zero-coupon bond. The
+    /// Euribor coupon <c>tau L</c> paid at <c>E</c> is then worth <c>rho D(t, S) - D(t, E)</c> at <c>t &lt;= S</c>: a floating leg is
+    /// the OIS floating leg <c>sum (D(S_i) - D(E_i))</c> plus the deterministic cash flows <c>(rho_i - 1) D(S_i)</c>. Hence
+    /// <list type="bullet">
+    /// <item><description>a caplet fixed at <c>S</c> pays <c>(rho / D(S, E) - (1 + tau K))^+</c> at <c>E</c>, i.e. at <c>S</c> the
+    /// payoff <c>(rho - (1 + tau K) D(S, E))^+</c>: <c>(1 + tau K)</c> puts on <c>D(S, E)</c> of strike <c>rho / (1 + tau K)</c>
+    /// instead of <c>1 / (1 + tau K)</c> (<see cref="CapletWithBasis"/>);</description></item>
+    /// <item><description>a swaption is the option on <c>V(x) = sum_j w_j P(T_e, t_j; x)</c>, a signed combination of OIS bonds
+    /// (weight <c>rho_i</c> at each floating start, <c>-1</c> at each floating end, <c>-K tau_k</c> at each fixed payment):
+    /// Jamshidian's decomposition still applies, see <see cref="BondPortfolioOption"/>.</description></item>
+    /// </list>
+    /// With <c>F = D</c> (<c>rho = 1</c>) both reduce to the single-curve formulas exactly. QuantLib 1.44's
+    /// <c>JamshidianSwaptionEngine</c> and <c>AnalyticCapFloorEngine</c> use <c>rho = 1</c> whatever the index curve is.
+    /// </para>
     /// </remarks>
     public static class HullWhiteKernels
     {
@@ -179,6 +198,30 @@ namespace InFine.QuantFinance.ClosedForm
         {
             double growth = 1.0 + accrual * strike;
             return growth * ZeroBondOption(-sign, a, sigma, discountStart, discountEnd, start, end, 1.0 / growth);
+        }
+
+        /// <summary>
+        /// Caplet (+1) or floorlet (-1) on a forecast rate <c>L</c> with <c>1 + accrual L = basis / D(start, end)</c> at the fixing,
+        /// the forecast curve being the discount curve times a deterministic basis (see the class remarks):
+        /// <c>(1 + accrual K) ZBO(-sign, start, end, basis / (1 + accrual K))</c>. With <paramref name="basis"/> = 1 it is
+        /// <see cref="Caplet"/>.
+        /// </summary>
+        /// <param name="sign">+1 caplet, -1 floorlet.</param>
+        /// <param name="a">Mean reversion.</param>
+        /// <param name="sigma">Short-rate volatility.</param>
+        /// <param name="discountStart">D(0, start) of the discount curve.</param>
+        /// <param name="discountEnd">D(0, end) of the discount curve.</param>
+        /// <param name="start">Fixing time (the period start).</param>
+        /// <param name="end">Payment time (the period end).</param>
+        /// <param name="accrual">Accrual fraction of the period.</param>
+        /// <param name="strike">Strike rate K.</param>
+        /// <param name="basis"><c>rho = (F(0, start) / F(0, end)) (D(0, end) / D(0, start))</c>, 1 for a single curve.</param>
+        [Kernel]
+        public static double CapletWithBasis(int sign, double a, double sigma, double discountStart, double discountEnd,
+            double start, double end, double accrual, double strike, double basis)
+        {
+            double growth = 1.0 + accrual * strike;
+            return growth * ZeroBondOption(-sign, a, sigma, discountStart, discountEnd, start, end, basis / growth);
         }
 
         /// <summary>
@@ -347,6 +390,57 @@ namespace InFine.QuantFinance.ClosedForm
             double[] paymentTimes, double[] discountPayments, double[] accruals, double fixedRate)
         {
             return CouponBondOption(-sign, a, sigma, expiry, discountExpiry, count, paymentTimes, discountPayments, accruals, fixedRate, 1.0, 1.0);
+        }
+
+        /// <summary>
+        /// European option on a signed combination of zero-coupon bonds: at <paramref name="expiry"/> <c>T_e</c> the payoff is
+        /// <c>(sign V)^+</c> with <c>V(x) = sum_j w_j P(T_e, t_j; x)</c>, the weights <c>w_j</c> being of any sign. A payer swaption
+        /// (<paramref name="sign"/> = +1) or receiver (-1) on any swap is of this form (weights <c>+rho_i</c> at the floating starts,
+        /// <c>-1</c> at the floating ends, <c>-K tau_k</c> at the fixed payments). Exact in the model under two conditions: every
+        /// <c>t_j &gt;= T_e</c>, <c>times[0]</c> is the earliest time and <c>weights[0] &gt; 0</c>, and the last time carries a negative
+        /// weight, so that <c>V</c> has a unique root.
+        /// <para>
+        /// Derivation (Jamshidian 1989, extended to signed weights). <c>P(T_e, t_j; x) = A_j exp(-b_j x)</c> with <c>b_j</c> increasing
+        /// in <c>t_j</c>, so <c>R_j(x) = P(T_e, t_j; x) / P(T_e, t_0; x)</c> is decreasing in <c>x</c> for every <c>j &gt; 0</c> and
+        /// <c>V / P(T_e, t_0) = w_0 + sum_{j &gt; 0} w_j R_j</c> has a single root <c>x*</c> (found by
+        /// <see cref="CriticalState"/>, whose bracketing assumes exactly this shape). With <c>R_j* = R_j(x*)</c>,
+        /// <c>w_0 = -sum_{j &gt; 0} w_j R_j*</c>, so <c>V = sum_{j &gt; 0} (-w_j) (R_j* P_0 - P_j)</c> and every bracket has the sign of
+        /// <c>x - x*</c>: <c>(V)^+ = sum_{j &gt; 0} (-w_j) (R_j* P_0 - P_j)^+</c> whatever the signs of the <c>w_j</c> (and
+        /// <c>(-V)^+ = sum_{j &gt; 0} (-w_j) (P_j - R_j* P_0)^+</c>). Under the <c>t_0</c>-forward measure <c>R_j</c> is a martingale of
+        /// mean <c>P(0, t_j) / P(0, t_0)</c>, lognormal in Hull-White with total standard deviation
+        /// <c>(B(T_e, t_j) - B(T_e, t_0)) sqrt(V_x(T_e))</c> (the state keeps its variance under the change of measure), so each
+        /// term is <c>P(0, t_0)</c> times a Black-76 price. With <c>t_0 = T_e</c>, <c>w_0 = 1</c> and <c>w_j = -c_j</c> this is
+        /// <see cref="CouponBondOption"/> with unit strike. NaN when the root cannot be bracketed.
+        /// </para>
+        /// </summary>
+        /// <param name="sign">+1 for <c>(V)^+</c> (payer), -1 for <c>(-V)^+</c> (receiver).</param>
+        /// <param name="a">Mean reversion.</param>
+        /// <param name="sigma">Short-rate volatility.</param>
+        /// <param name="expiry">Expiry <c>T_e</c>.</param>
+        /// <param name="discountExpiry">P(0, T_e).</param>
+        /// <param name="count">Number of times and weights.</param>
+        /// <param name="times">Bond maturities <c>t_j</c>, <c>times[0]</c> the earliest, all at or after the expiry.</param>
+        /// <param name="discounts">P(0, t_j) of the discount curve.</param>
+        /// <param name="weights">Signed weights <c>w_j</c>.</param>
+        [Kernel]
+        public static double BondPortfolioOption(int sign, double a, double sigma, double expiry, double discountExpiry, int count,
+            double[] times, double[] discounts, double[] weights)
+        {
+            double logDiscountExpiry = Math.Log(discountExpiry);
+            // CashFlow(i) = rate * weights[i] = -w_i: the bond value sum (-w_j) P_j = -V is decreasing in x, as CriticalState needs.
+            double xStar = CriticalState(a, sigma, expiry, logDiscountExpiry, count, times, discounts, weights, -1.0, 0.0, 0.0);
+            if (double.IsNaN(xStar)) return double.NaN;
+            double logP0 = LogZeroBond(a, sigma, logDiscountExpiry, Math.Log(discounts[0]), expiry, times[0], xStar);
+            double b0 = B(a, times[0] - expiry);
+            double rootVariance = Math.Sqrt(StateVariance(a, sigma, expiry));
+            double sum = 0.0;
+            for (int j = 1; j < count; ++j)
+            {
+                double logPj = LogZeroBond(a, sigma, logDiscountExpiry, Math.Log(discounts[j]), expiry, times[j], xStar);
+                double stdDev = Math.Abs(B(a, times[j] - expiry) - b0) * rootVariance;
+                sum -= weights[j] * Black76Kernels.NormalisedPrice(-sign, discounts[j] / discounts[0], Math.Exp(logPj - logP0), stdDev);
+            }
+            return discounts[0] * sum;
         }
     }
 }

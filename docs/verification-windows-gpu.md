@@ -93,8 +93,9 @@ Coherence.Tests: stable.
 dotnet build InFine.QuantFinance.Cuda/InFine.QuantFinance.Cuda.csproj -c Release -p:HybridizeCuda=true
 ```
 
-hybridizes the ten kernel assemblies (Scheduling, Numerics, Arithmetic, ClosedForm, Random, Models, Payoffs, Risk,
-Backtesting, LongstaffSchwartz), compiles the generated sources with nvcc and produces `InFine.QuantFinance_CUDA.dll`
+hybridizes the eleven kernel assemblies (Scheduling, Numerics, Arithmetic, ClosedForm, Random, Models, Payoffs, Risk,
+Backtesting, LongstaffSchwartz, Pde; the count was ten when this verification was done, `Pde` was added with the batched PDE
+kernel and has not been through a device run yet, see the last row of the table below), compiles the generated sources with nvcc and produces `InFine.QuantFinance_CUDA.dll`
 (2.3 MB), copied to `artifacts/cuda/`. `Directory.Build.targets` drops it next to the test and benchmark assemblies.
 Without the property, the project merely compiles: the ubuntu CI needs neither Hybridizer, nor CUDA, nor a GPU. Duration:
 58 s of generation and nvrtc JIT, then 17 s of nvcc.
@@ -166,6 +167,7 @@ because `HybRunner` resolves a bare name relative to the current directory.
 | `SimulatableScheduler_SimulateGroup` (2 diffusions + 1 Asian) | `Cuda_SimulateGroup…` | same | 8.9e-16 / 2.2e-13 | verified |
 | `FullRevaluationKernels_SimulateScenarios`, Philox and Sobol | `FullRevaluationCudaTests` (65,536 scenarios) | 1e-10 × max\|P&L\| | within tolerance | verified |
 | `BacktestKernels_SimulateConstantMixPaths` | `BacktestCudaTests` (100,003 paths) | 1e-12 rel. | 0, except variance 7.2e-16 | verified |
+| `FdBlackScholesBatchKernels_Price` (batched PDE, one option per thread, interleaved layout) | `FdBlackScholesBatchCudaTests.DeviceMatchesTheHostForAFewThousandOptions` (3,001 options, 200 nodes x 100 steps, two launch shapes) and `DeviceEuropeansMatchTheClosedForm` | price 1e-10 abs., delta and gamma 1e-9 abs. against `FdBlackScholesBatch.RunOnHost`; closed form 1e-4 + 1e-4 x price | host entry point on x64 (`EntryPointRunOnTheHostMatchesRunOnHost`, no GPU): bit-identical; device run **not yet done** | pending |
 | MRG32K3A (cuRAND) | `TestMethod_MRG32K3A_VsCuda` (existing test) | that of the test | within tolerance | verified |
 | Longstaff-Schwartz (`LSEntryPoint`) | `Cuda_LongstaffSchwartz_*` (skipped with reason) | — | — | **failed** |
 

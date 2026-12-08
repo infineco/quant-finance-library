@@ -4,7 +4,8 @@ namespace InFine.QuantFinance.ClosedForm
 {
     /// <summary>
     /// Host-friendly API over <see cref="ImpliedVolatilityKernels"/> (Jäckel's "Let's Be Rational"): Black-76 and
-    /// Black-Scholes-Merton implied volatilities to machine precision wherever the price determines them.
+    /// Black-Scholes-Merton implied volatilities to machine precision wherever the price determines them; also the shifted
+    /// Black-76 and normal (Bachelier, <see cref="BachelierKernels"/>) implied volatilities.
     /// </summary>
     /// <remarks>
     /// Market inputs (forward or spot, strike, maturity, discount factor or rates, option type) are validated and
@@ -93,6 +94,72 @@ namespace InFine.QuantFinance.ClosedForm
             for (int i = 0; i < n; i++)
                 ImpliedVolatilityKernels.Black76At(i, volatility, sign, price, forward, strike, discountFactor, maturity);
             return volatility;
+        }
+
+        /// <summary>
+        /// Shifted (displaced) Black-76 implied volatility: the Black-76 implied volatility of the forward and the strike
+        /// displaced by <paramref name="shift"/> (see <see cref="ClosedForm.ShiftedBlack76"/>).
+        /// </summary>
+        /// <param name="forward">forward of the underlying for the expiry; <c>forward + shift</c> must be positive.</param>
+        /// <param name="strike">strike; <c>strike + shift</c> must be positive.</param>
+        /// <param name="maturity">time to expiry in years, positive.</param>
+        /// <param name="discountFactor">discount factor from the payment date to the valuation date, positive.</param>
+        /// <param name="price">discounted option price, finite and non-negative.</param>
+        /// <param name="type">call or put.</param>
+        /// <param name="shift">displacement (finite).</param>
+        public static double ShiftedBlack76(double forward, double strike, double maturity, double discountFactor,
+            double price, OptionType type, double shift)
+        {
+            ClosedForm.BlackScholes.RequireFinite(forward, nameof(forward));
+            ClosedForm.BlackScholes.RequireFinite(strike, nameof(strike));
+            ClosedForm.BlackScholes.RequireFinite(shift, nameof(shift));
+            ClosedForm.ShiftedBlack76.RequireShiftedPositive(forward, shift, nameof(forward));
+            ClosedForm.ShiftedBlack76.RequireShiftedPositive(strike, shift, nameof(strike));
+            ValidateBlack76(forward + shift, strike + shift, maturity, discountFactor, price, type);
+            return ShiftedBlack76Kernels.ImpliedVolatility((int)type, price, forward, strike, discountFactor, maturity, shift);
+        }
+
+        /// <summary>
+        /// Normal (Bachelier) implied volatility of a European option on a forward, in forward units per square-root
+        /// year, by Jäckel's "Implied Normal Volatility" (see <see cref="BachelierKernels.StandardDeviation"/> for the
+        /// accuracy). The forward and the strike may be zero or negative. A price below the discounted intrinsic value gives
+        /// NaN and a price equal to it gives 0 (there is no upper bound on a Bachelier price).
+        /// </summary>
+        /// <param name="forward">forward of the underlying for the expiry (finite, any sign).</param>
+        /// <param name="strike">strike (finite, any sign).</param>
+        /// <param name="maturity">time to expiry in years, positive.</param>
+        /// <param name="discountFactor">discount factor from the payment date to the valuation date, positive.</param>
+        /// <param name="price">discounted option price, finite and non-negative.</param>
+        /// <param name="type">call or put.</param>
+        public static double Bachelier(double forward, double strike, double maturity, double discountFactor,
+            double price, OptionType type)
+        {
+            ValidateBachelier(forward, strike, maturity, discountFactor, price, type);
+            return BachelierKernels.ImpliedVolatility((int)type, price, forward, strike, discountFactor, maturity);
+        }
+
+        /// <summary>
+        /// Implied total standard deviation <c>sigma sqrt(T)</c> of a Bachelier price, for callers that work in total
+        /// volatility (no maturity needed).
+        /// </summary>
+        public static double BachelierStandardDeviation(double forward, double strike, double discountFactor,
+            double price, OptionType type)
+        {
+            ValidateBachelier(forward, strike, 1.0, discountFactor, price, type);
+            return BachelierKernels.StandardDeviation((int)type, price, forward, strike, discountFactor);
+        }
+
+        static void ValidateBachelier(double forward, double strike, double maturity, double discountFactor,
+            double price, OptionType type)
+        {
+            if (type != OptionType.Call && type != OptionType.Put)
+                throw new ArgumentOutOfRangeException(nameof(type), type, "Option type must be Call or Put.");
+            ClosedForm.BlackScholes.RequireFinite(forward, nameof(forward));
+            ClosedForm.BlackScholes.RequireFinite(strike, nameof(strike));
+            RequirePositive(maturity, nameof(maturity));
+            RequirePositive(discountFactor, nameof(discountFactor));
+            if (!(price >= 0.0) || double.IsInfinity(price))
+                throw new ArgumentOutOfRangeException(nameof(price), price, "price must be finite and non-negative.");
         }
 
         static void ValidateBlack76(double forward, double strike, double maturity, double discountFactor,

@@ -92,7 +92,7 @@ namespace InFine.QuantFinance.Volatility.Tests
             Close(limit, ArbitrageChecks.ButterflyDensity(p.Slice(theta), -1e6), 0, 1e-4, "g(-infinity)");
         }
 
-        static List<SmileQuotes> Generate(SsviParameters p, double[] maturities, double[] thetas, Random? noise = null, double amplitude = 0)
+        static List<SmileQuotes> Generate(SsviParameters p, double[] maturities, double[] thetas, System.Random? noise = null, double amplitude = 0)
         {
             var k = Enumerable.Range(0, 15).Select(i => -0.7 + 0.1 * i).ToArray(); // -0.7 .. 0.7
             var slices = new List<SmileQuotes>();
@@ -138,7 +138,7 @@ namespace InFine.QuantFinance.Volatility.Tests
             // passes the closed-form conditions and the grid checks, and fits at least as well as the truth.
             var truth = new SsviParameters(-0.7, 1.1, 0.4);
             double[] maturities = { 0.1, 0.5, 1.0, 3.0 }, thetas = { 0.004, 0.02, 0.038, 0.11 };
-            var quotes = Generate(truth, maturities, thetas, new Random(7), 0.003);
+            var quotes = Generate(truth, maturities, thetas, new System.Random(7), 0.003);
             var result = SsviCalibrator.Calibrate(quotes, new SsviCalibrationOptions { Weighting = SmileWeighting.AsGiven });
             Assert.True(result.Converged, result.Status.ToString());
 

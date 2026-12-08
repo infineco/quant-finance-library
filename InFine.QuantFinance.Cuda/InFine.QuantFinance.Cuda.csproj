@@ -33,11 +33,12 @@
     <ProjectReference Include="..\InFine.QuantFinance.Risk\InFine.QuantFinance.Risk.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Backtesting\InFine.QuantFinance.Backtesting.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.LongstaffSchwartz\InFine.QuantFinance.LongstaffSchwartz.csproj" />
+    <ProjectReference Include="..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Assemblies whose kernels are hybridized, dependencies first (Hybridizer 7.5 requires that order). -->
-    <HybridizedAssembly Include="Scheduling;Numerics;Arithmetic;ClosedForm;Random;Models;Payoffs;Risk;Backtesting;LongstaffSchwartz" />
+    <HybridizedAssembly Include="Scheduling;Numerics;Arithmetic;ClosedForm;Random;Models;Payoffs;Risk;Backtesting;LongstaffSchwartz;Pde" />
   </ItemGroup>
 
   <Import Project="..\build\hybridizer\Hybridizer.targets" />

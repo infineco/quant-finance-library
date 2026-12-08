@@ -25,15 +25,16 @@ namespace InFine.QuantFinance.Market
         /// <summary>
         /// A "start x (start + index)" FRA with market conventions, e.g. 3x9 is <paramref name="startTenor"/> 3M and
         /// <paramref name="indexTenor"/> 6M: start = spot + start tenor and end = start + index tenor, each rolled with
-        /// <paramref name="convention"/>. The day counter defaults to Actual/360.
+        /// <paramref name="convention"/>. The day counter defaults to Actual/360. With <paramref name="endOfMonth"/> the dates follow
+        /// QuantLib's end-of-month rule, see <see cref="Deposit.FromTenor"/>.
         /// </summary>
         public static ForwardRateAgreement FromTenors(DateOnly tradeDate, Period startTenor, Period indexTenor, IHolidayCalendar calendar,
             int spotLag = 2, BusinessDayConvention convention = BusinessDayConvention.ModifiedFollowing, IDayCounter? dayCounter = null,
             bool endOfMonth = false)
         {
             var spot = Deposit.SpotDate(tradeDate, calendar, spotLag);
-            var start = startTenor.AddTo(spot, calendar, convention, endOfMonth);
-            var end = indexTenor.AddTo(start, calendar, convention, endOfMonth);
+            var start = Deposit.Advance(spot, startTenor, calendar, convention, endOfMonth);
+            var end = Deposit.Advance(start, indexTenor, calendar, convention, endOfMonth);
             return new ForwardRateAgreement(start, end, dayCounter ?? Market.DayCounter.Actual360);
         }
 

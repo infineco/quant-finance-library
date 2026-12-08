@@ -18,6 +18,7 @@
     <ProjectReference Include="..\InFine.QuantFinance.ClosedForm\InFine.QuantFinance.ClosedForm.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.LongstaffSchwartz\InFine.QuantFinance.LongstaffSchwartz.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Models\InFine.QuantFinance.Models.csproj" />
+    <ProjectReference Include="..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Random\InFine.QuantFinance.Random.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Scheduling\InFine.QuantFinance.Scheduling.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.TestSupport\InFine.QuantFinance.TestSupport.csproj" />
