@@ -29,12 +29,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `SsviVolatilitySurface` constructor overload) interpolates `theta_t` with the Fritsch-Carlson/Hyman monotone cubic
   already used by `Market`, so `theta'` and the local volatility have no jump at the pillars and calendar no-arbitrage is
   preserved. Linear interpolation stays the default and is unchanged.
-- **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 over 753
-  cases (closed forms, models, market, numerics, risk statistics, finite-difference grids and Dupire local volatility): a C# harness computes the InFine values, Python
-  computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
-  entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
-  `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
-  part of `QuantFinance.sln` and is not shipped.
+- **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 over
+  1122 cases (closed forms, models, market, overnight coupons, numerics, risk statistics, finite-difference grids and
+  Dupire local volatility): a C# harness computes the InFine values, Python computes the QuantLib side, classifies every
+  difference and exits non-zero on any unexplained gap or on an allowlist entry that no longer matches. Documented
+  conventions live in `allowlist.json` with their justification. The new `QuantLib parity` workflow runs it manually,
+  nightly and on pull requests that touch the compared projects. It is not part of `QuantFinance.sln` and is not
+  shipped.
 - **Overnight indices and compounded overnight coupons** (`Market`). `OvernightIndex` (name, fixing calendar, day counter,
   history of past fixings with a clear error naming a missing date, daily forecast from an `IYieldCurve`) with the
   `Estr()` (TARGET) and `Sofr()` factories. `OvernightIndexedCoupon` compounds the daily fixings over the accrual period
