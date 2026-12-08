@@ -26,8 +26,9 @@ On the GPU host (Linux x64, NVIDIA driver installed):
    ```
 3. Run it as a service (`sudo ./svc.sh install && sudo ./svc.sh start`). The runner user must be in the `docker` group.
 
-Use a dedicated machine or at least a dedicated user. The workflow starts containers as root against the checked-out
-workspace, and hands the files back to the runner user at the end of each run.
+Use a dedicated machine or at least a dedicated user. The workflow copies tracked sources into a temporary CUDA
+container and copies test results and the CUDA satellite back before deleting the container. It does not bind-mount
+the checkout, so the runner and Docker daemon do not need to see the workspace at the same path.
 
 ## Security notes (public repository + self-hosted runner)
 
