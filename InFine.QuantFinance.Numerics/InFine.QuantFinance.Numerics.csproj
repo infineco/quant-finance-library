@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Allocation-free numerical kernels (interpolation, discount-curve evaluation) and host-side optimisation and linear algebra: Levenberg-Marquardt, BFGS, Cholesky, symmetric eigen-decomposition, nearest correlation matrix.</Description>
+    <Description>Allocation-free numerical kernels (interpolation, discount-curve evaluation, tridiagonal solver) and host-side optimisation and linear algebra: Levenberg-Marquardt, BFGS, Cholesky, symmetric eigen-decomposition, nearest correlation matrix, finite-difference grids.</Description>
   </PropertyGroup>
 
   <!--
@@ -12,7 +12,8 @@
     must NOT reference Hybridizer: the market model depends on it and has to load on any host.
     Exception: the Levenberg-Marquardt least-squares solver (LevenbergMarquardt*.cs), the BFGS minimiser and finite
     differences (Bfgs.cs, FiniteDifferences.cs) and the dense linear algebra
-    (Matrix, SymmetricEigen, Cholesky, NearestMatrix) are host-only code; they validate with exceptions and allocate
+    (Matrix, SymmetricEigen, Cholesky, NearestMatrix), the validated tridiagonal wrappers (Tridiagonal) and the
+    finite-difference grids (Fdm1dMesher) are host-only code; they validate with exceptions and allocate
     freely, so never call them from a kernel.
   -->
   <PropertyGroup>

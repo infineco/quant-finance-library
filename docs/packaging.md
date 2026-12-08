@@ -13,7 +13,7 @@ whether the package references it directly (the others get it transitively when 
 | --- | --- | --- | --- |
 | `Arithmetic` | Forward-mode dual numbers `Dual` and `Dual4` | none | no |
 | `Scheduling` | Parallel executors, `alignedindex`, reductions | none | yes |
-| `Numerics` | Allocation-free numerical kernels (interpolation, discount-curve evaluation), Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix | none | no |
+| `Numerics` | Allocation-free numerical kernels (interpolation, discount-curve evaluation, tridiagonal solver), finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix | none | no |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers | `ClosedForm` | yes |
 | `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, barrier / Asian / lookback, Heston, Hull-White, multi-asset references | `Arithmetic`, `Numerics`, `Scheduling` | yes |
 | `Models` | Diffusion kernels (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) and their adjoints | `ClosedForm`, `Numerics`, `Scheduling` | yes |

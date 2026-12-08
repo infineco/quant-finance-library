@@ -150,7 +150,7 @@ solution.
 | --- | --- |
 | `Arithmetic` | Forward-mode dual numbers (`Dual`, `Dual4`). |
 | `Scheduling` | Executors (sequential, single- and multi-block parallel), `alignedindex`, reductions. |
-| `Numerics` | Allocation-free interpolation and curve kernels, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix. |
+| `Numerics` | Allocation-free interpolation, curve and tridiagonal-solver kernels, finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix. |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers. |
 | `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, Heston, Hull-White, barrier / Asian / lookback, multi-asset references. |
 | `Models` | Kernel concepts and diffusions (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) with their adjoints. |

@@ -90,7 +90,10 @@ are kept apart by project boundaries:
   instruments and bootstrapped curves. Idiomatic C# (exceptions, allocation, LINQ); it does not reference
   Hybridizer, so it loads on any host.
 - `InFine.QuantFinance.Numerics` holds the allocation-free numerical kernels both sides share: the interpolation
-  kernels and `DiscountCurveKernels`, which evaluate a curve stored as flat arrays. It references nothing.
+  kernels, `DiscountCurveKernels`, which evaluate a curve stored as flat arrays, and `TridiagonalKernels` (Thomas
+  algorithm and tridiagonal product on caller-owned buffers, with an offset and stride for batched systems). It
+  references nothing. The host-side `Tridiagonal` wrappers and the `Fdm1dMesher` finite-difference grids (uniform and
+  Tavella-Randall concentrated, as QuantLib's `Concentrating1dMesher`) sit beside them.
   Hybridizer transforms these methods because `[Kernel]` code calls them; they need no attribute.
 - `InFine.QuantFinance.Models` holds the kernel concepts and references `Numerics`, not `Market`.
 

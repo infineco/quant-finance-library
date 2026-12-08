@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Tridiagonal solver and finite-difference grids** (`Numerics`), the building blocks of the PDE engines.
+  `TridiagonalKernels.Solve` (Thomas algorithm) and `Multiply` are allocation-free kernel code on caller-owned arrays,
+  with an offset and a stride so that many systems can be stored contiguously or interleaved (one per GPU thread);
+  `Tridiagonal.Solve` / `Multiply` are the validated host wrappers. `Fdm1dMesher.Uniform` and
+  `Fdm1dMesher.Concentrating` build a grid with its `Dplus` / `Dminus` spacings; the concentrated grid (Tavella-Randall,
+  optionally with a node exactly on a strike, spot or barrier) matches QuantLib 1.44's `Concentrating1dMesher` node by
+  node.
+
 ### Fixed
 
 - **Actual/Actual ICMA on end-of-month schedules** (`Market`). The notional periods before and after the reference period
