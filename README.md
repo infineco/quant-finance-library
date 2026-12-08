@@ -64,9 +64,9 @@ Details by area: [docs/architecture.md](docs/architecture.md). What each release
 The compute kernels are ordinary C# (no GPU-specific language): no allocation, no exceptions, behaviour composed through
 generics. Hybridizer turns them into a CUDA satellite library, and every GPU entry point is tested against its CPU
 counterpart (for example Black-Scholes prices on 100,003 options agree to 2.7e-13 relative; the Philox random words and
-the bootstrap results match bit for bit). At the last full verification the suite gave 1556 passed, 10 skipped, 0 failed on both
-a Windows and a Linux GPU machine ([how](docs/gpu.md)); that count predates the PDE engines, the OIS curves and the local
-volatility diffusion.
+the bootstrap results match bit for bit). The full suite gave 2256 passed, 10 skipped, 0 failed on the Linux GPU machine (RTX 3060 Ti,
+December 2026, with the PDE engines, the OIS curves, the local volatility diffusion and the batched GPU PDE), and an
+earlier 1556 passed, 10 skipped on both a Windows and a Linux GPU machine ([how](docs/gpu.md)).
 
 Measured speed-up on heavy workloads, GPU end to end (host-device copies included) against all CPU cores, BenchmarkDotNet
 0.15.8, .NET 8, double precision:

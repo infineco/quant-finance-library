@@ -33,6 +33,11 @@ Windows (RTX 4070 Laptop) and Linux (RTX 3060 Ti) ran the same tests with the sa
 0 failed. The Philox random words are identical bit for bit between host and device (observed indirectly through the
 bootstrap, whose results match to the bit).
 
+The Linux machine later ran the larger suite (rates volatility kernels, local volatility diffusion, batched
+finite-difference PDE): 2256 passed, 10 skipped, 0 failed. The batched PDE agrees with its host run to 4.6e-13 on 3,001
+options (200 nodes x 100 steps) and prices about 14,000 options per second including transfers, against about 4,000 on
+all CPU cores.
+
 ## Hybridizer editions and terms
 
 - The library itself is licensed under **MIT**.

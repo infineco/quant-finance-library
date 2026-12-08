@@ -20,8 +20,6 @@ order can change as the work progresses. Issue numbers refer to the GitHub issue
 
 ## Next
 
-- Batched finite-difference pricing on the GPU: one one-dimensional PDE per thread on the allocation-free `FdmKernels`
-  (in progress).
 - Longstaff-Schwartz American pricing on the GPU without host-created delegates, by replacing them with
   functors (#65). The multi-factor regressor (QR, several assets) stays on the host until then: a GPU version needs the same
   functor rewrite, and a fixed-size basis reduced on the device (see `docs/architecture.md`).
@@ -34,8 +32,9 @@ order can change as the work progresses. Issue numbers refer to the GitHub issue
 
 - Multi-curve rates: overnight indices (EStr, SOFR), OIS swaps and curves, forecast curves bootstrapped on an exogenous discount
   curve, tenor basis swaps, dual-curve Hull-White, Bachelier and shifted Black volatilities.
-- One-dimensional Black-Scholes and Heston finite-difference engines (`Pde`), Dupire local volatility on SSVI surfaces (PDE and
-  Monte Carlo, CPU and GPU), multi-factor Longstaff-Schwartz on the host, and the QuantLib parity tool that checks them.
+- One-dimensional Black-Scholes and Heston finite-difference engines (`Pde`), Dupire local volatility on SSVI surfaces
+  (PDE and Monte Carlo, CPU and GPU), batched finite-difference pricing of vanillas on the GPU (one PDE per thread),
+  multi-factor Longstaff-Schwartz on the host, and the QuantLib parity tool that checks them.
 
 ## Upstream Hybridizer fixes
 
