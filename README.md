@@ -35,7 +35,9 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
 - **Volatility.** SVI and SSVI slices and surfaces, butterfly and calendar arbitrage checks, calibration of one expiry
   or of a whole surface that is arbitrage-free by construction (SSVI).
 - **Rates and curves.** Dates, holiday calendars (TARGET, NYSE, London), day counters, schedules, deposits, FRAs, swaps,
-  bonds, bootstrapped yield curves; one-factor Hull-White with caps, floors, swaptions (Jamshidian) and calibration.
+  bonds, overnight (€STR, SOFR) and OIS swaps, bootstrapped yield curves including a Euribor curve discounted on an OIS curve
+  and tenor basis swaps; Bachelier and shifted Black volatility quotes; one-factor Hull-White with caps, floors, swaptions
+  (Jamshidian) and calibration, on one curve or on two (OIS discounting, Euribor projection).
 - **Exotics and multi-asset.** Monte Carlo (MRG32K3A, Philox, scrambled Sobol, Brownian bridge) for European, Asian,
   barrier and lookback options, variance swaps, baskets, best-of / worst-of, Athena and Phoenix autocallables; correlated
   log-normal and Heston diffusions; Longstaff-Schwartz American options; Margrabe, Stulz and geometric-basket references.
@@ -178,8 +180,8 @@ versus host code) is described in [docs/architecture.md](docs/architecture.md).
 
 ## Status and known limitations
 
-Pre-1.0: the public API may change between minor versions. Equity-style products and a short-rate model are covered;
-there is no multi-curve rates, credit or FX coverage. See the [roadmap](ROADMAP.md).
+Pre-1.0: the public API may change between minor versions. Equity-style products, multi-curve rates (OIS discounting, Euribor
+forecast curves) and a short-rate model are covered; there is no credit or FX coverage. See the [roadmap](ROADMAP.md).
 
 - **Hybridizer community edition.** It is free to use; for commercial use, contact the publisher
   ([Hybridizer](https://hybridizer.io/)). Its limits: CUDA only (no AVX or OMP binaries), and no

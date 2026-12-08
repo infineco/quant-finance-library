@@ -87,6 +87,49 @@ namespace InFine.QuantFinance.ClosedForm
             return new HullWhiteCalibrationTarget(m => m.Cap(s, e, tau, strike), price);
         }
 
+        /// <summary>
+        /// A European swaption on an index projected on a forecast curve (Euribor) and discounted on the model's curve (€STR), quoted
+        /// by a volatility in the model of <paramref name="quote"/>: the market price is <c>annuity * price(S, K, vol, expiry)</c>
+        /// with the dual-curve forward swap rate <see cref="HullWhite.IndexForwardSwapRate"/> and the OIS annuity
+        /// <c>sum_k fixedAccruals[k] D(0, T_k)</c>; the model price is <see cref="HullWhite.IndexSwaption"/> of the model being
+        /// calibrated, which must carry the same curves (<see cref="HullWhite.WithParameters"/> keeps them). Same market convention as
+        /// QuantLib's <c>SwaptionHelper</c> with a forecasting index and a distinct discount curve.
+        /// </summary>
+        public static HullWhiteCalibrationTarget IndexSwaption(HullWhite curve, SwaptionType type, double expiry, IReadOnlyList<double> fixedPaymentTimes,
+            IReadOnlyList<double> fixedAccruals, double strike, IReadOnlyList<double> floatingStarts, IReadOnlyList<double> floatingEnds,
+            VolatilityQuote quote)
+        {
+            ArgumentNullException.ThrowIfNull(curve);
+            double forward = curve.IndexForwardSwapRate(fixedPaymentTimes, fixedAccruals, floatingStarts, floatingEnds);
+            double annuity = 0.0;
+            for (int i = 0; i < fixedPaymentTimes.Count; i++) annuity += fixedAccruals[i] * curve.DiscountFactor(fixedPaymentTimes[i]);
+            double price = annuity * quote.UndiscountedPrice((int)type, forward, strike, expiry);
+            var pay = Copy(fixedPaymentTimes);
+            var tau = Copy(fixedAccruals);
+            var starts = Copy(floatingStarts);
+            var ends = Copy(floatingEnds);
+            return new HullWhiteCalibrationTarget(m => m.IndexSwaption(type, expiry, pay, tau, strike, starts, ends), price);
+        }
+
+        /// <summary>
+        /// A cap on a forecast-curve index discounted on the model's curve, quoted by one flat volatility (in the model of
+        /// <paramref name="quote"/>) for all its caplets: caplet <c>i</c> is <c>accrual D(0, end) price(L_i, K, vol, start)</c> with the
+        /// forecast forward <c>L_i = (F(0, start) / F(0, end) - 1) / accrual</c>; the model price is <see cref="HullWhite.IndexCap"/>.
+        /// </summary>
+        public static HullWhiteCalibrationTarget IndexCap(HullWhite curve, IReadOnlyList<double> starts, IReadOnlyList<double> ends,
+            IReadOnlyList<double> accruals, double strike, VolatilityQuote quote)
+        {
+            ArgumentNullException.ThrowIfNull(curve);
+            double price = 0.0;
+            for (int i = 0; i < starts.Count; i++)
+                price += accruals[i] * curve.DiscountFactor(ends[i])
+                    * quote.UndiscountedPrice(1, curve.ForecastRate(starts[i], ends[i], accruals[i]), strike, starts[i]);
+            var s = Copy(starts);
+            var e = Copy(ends);
+            var tau = Copy(accruals);
+            return new HullWhiteCalibrationTarget(m => m.IndexCap(s, e, tau, strike), price);
+        }
+
         private static double[] Copy(IReadOnlyList<double> values)
         {
             ArgumentNullException.ThrowIfNull(values);

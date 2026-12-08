@@ -551,6 +551,13 @@ the prices nor the simulation differentiate the forward curve (`theta` is only r
   arrays; `HullWhiteCalibrator` fits `(a, sigma)` or `sigma` alone to swaption or cap prices (targets quoted by a Black volatility or by a
   `VolatilityQuote`: lognormal, shifted lognormal or normal)
   with `Numerics.LevenbergMarquardt` on relative price errors.
+- Two curves: `HullWhite.WithForecastCurve` projects a floating index (Euribor) on a second curve while the short rate stays on the discount
+  (OIS) curve, with a deterministic ratio `rho = (F(S) / F(E)) (D(E) / D(S))` of forecast to discount forward factors per period. A Euribor coupon
+  is then worth `rho D(t, S) - D(t, E)`: caplets are `(1 + tau K)` bond puts of strike `rho / (1 + tau K)` (`CapletWithBasis`), and a swaption is
+  the option on a signed bond portfolio, priced by Jamshidian's decomposition with signed weights (`BondPortfolioOption`: unique root of
+  `sum w_j P(T_e, t_j; x)`, one Black-76 term per time, numeraire the earliest bond). The `Index*` methods and the `IndexSwaption` / `IndexCap`
+  targets are these; the single-curve methods are unchanged and are the `rho = 1` case. QuantLib 1.44's Jamshidian and analytic cap engines
+  always use `rho = 1`: see `tools/QuantLibParity` (`hwdual`).
 - Monte Carlo (`Models`): `CompiledHullWhite` reduces the model on a grid (starting at 0) to flat arrays. `(x(t_{k+1}),
   int_{t_k}^{t_{k+1}} x ds)` given `x(t_k)` is Gaussian with known means, variances and covariance `sigma^2 B(dt)^2 / 2`, so each step
   is drawn exactly from two independent normals through the 2x2 Cholesky factor (`HullWhiteStep`). The discount factor

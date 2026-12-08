@@ -201,6 +201,20 @@
       "case": ["P&L Student nu=4, n=1000, alpha=0.9", "P&L normal, n=250, alpha=*"],
       "rows": 5,
       "why": "InFine uses the Acerbi-Tasche tail mean (exact tail mass 1-alpha, fractional boundary scenario); QuantLib averages the P&L strictly below -VaR (follows its own VaR definition)."
+    },
+    {
+      "id": "hw-dual-quantlib-ignores-basis-swaption",
+      "area": "hwdual",
+      "item": "HW dual-curve IndexSwaption vs JamshidianSwaptionEngine (QuantLib ignores the basis)",
+      "rows": 36,
+      "why": "QuantLib 1.44 JamshidianSwaptionEngine reads only the fixed leg and treats the floating leg as the par floater of the model curve (nominal at the start minus nominal at the end; it rejects a floating spread), so an Euribor swaption on a distinct EStr discount curve is priced as an EStr swaption. InFine's IndexSwaption adds the deterministic basis rho_i = (F(S_i)/F(E_i)) (D(E_i)/D(S_i)) to every floating period (exact in Hull-White with that basis). The rows 'HW single-curve Swaption vs JamshidianSwaptionEngine' prove the library reproduces QuantLib's price when it ignores the basis too, and 'HW IndexSwaption without a basis' proves the two agree when the forecast curve is the discount curve; the independent mpmath integration confirms the dual-curve price. The gap is 18% to 245% of the price on the grid (strikes at the dual-curve forward swap rate and 100 bp either side, curve 30-36 bp above the discount curve)."
+    },
+    {
+      "id": "hw-dual-quantlib-ignores-basis-cap",
+      "area": "hwdual",
+      "item": "HW dual-curve IndexCap vs AnalyticCapFloorEngine (QuantLib ignores the basis)",
+      "rows": 6,
+      "why": "QuantLib 1.44 AnalyticCapFloorEngine reads the forecast forward only for a caplet that is already fixed; otherwise it prices (1 + tau K) puts of strike 1 / (1 + tau K) on the model's discount bond whatever the index curve is. InFine's IndexCap uses the strike rho / (1 + tau K) with the deterministic basis rho of the period. The rows 'HW single-curve Cap vs AnalyticCapFloorEngine' prove the library reproduces QuantLib when it ignores the basis too, and the independent mpmath integration of the Euribor coupon confirms the dual-curve price."
     }
   ]
 }

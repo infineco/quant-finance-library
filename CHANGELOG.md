@@ -115,9 +115,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `IborIborBasisSwapRateHelper` (spread on the bootstrapped base index) and `ql.IborLeg` legs priced on the two curves. The new
   `multicurve` area of `tools/QuantLibParity` compares all of this.
 - **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 (closed
-  forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, rates volatility quotes, numerics, risk
-  statistics, finite-difference grids and engines, Dupire local volatility; the README lists the areas and their row
-  counts): a C# harness computes the InFine values, Python
+  forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, rates volatility quotes, dual-curve
+  Hull-White, numerics, risk statistics, finite-difference grids and engines, Dupire local volatility; the README lists
+  the areas and their row counts): a C# harness computes the InFine values, Python computes the QuantLib side,
+  classifies every difference and exits non-zero on any unexplained gap or on an allowlist entry that no longer matches.
+  Documented conventions live in `allowlist.json` with their justification. The new `QuantLib parity` workflow runs it
+  manually, nightly and on pull requests that touch the compared projects. It is not part of `QuantFinance.sln` and is
+  not shipped.
+- **Hull-White on two curves: OIS discounting, Euribor projection** (`ClosedForm`). `HullWhite.WithForecastCurve`
+  attaches a forecast discount curve `F(0, t)` to a model whose short rate lives on the discount (EStr) curve `D(0, t)`;
+  the model assumes that for every period `[S, E]` the ratio of the forecast to the discount forward factor, `rho =
+  (F(S) / F(E)) (D(E) / D(S))`, is deterministic. Then an Euribor coupon is worth `rho D(t, S) - D(t, E)` and the
+  instruments stay exact: `IndexCaplet` / `IndexFloorlet` / `IndexCap` / `IndexFloor` are `(1 + tau K)` bond puts or
+  calls of strike `rho / (1 + tau K)` (`HullWhiteKernels.CapletWithBasis`), and `IndexSwaption` is the option on a
+  signed combination of OIS bonds (weight `rho_i` at each floating start, `-1` at each end, `-K tau_k` at each fixed
+  payment), priced by Jamshidian's decomposition extended to signed weights (`HullWhiteKernels.BondPortfolioOption`,
+  also for a swap that starts after its expiry); `IndexForwardSwapRate` and `BasisRatio` give the dual-curve forward and
+  the basis. `HullWhiteCalibrationTarget.IndexSwaption` / `IndexCap` take the market price from a `VolatilityQuote` with
+  the dual-curve forward and the OIS annuity, and `HullWhiteCalibrator` calibrates the model with its forecast curve.
+  The single-curve API is unchanged and reduces exactly from the new one when the forecast curve is the discount curve.
+  Validated against a numerical integration of the payoff from its definition (1e-10 in the tests, 1e-14 against an
+  independent mpmath integrator in the parity tool), and against QuantLib 1.44: the market prices equal `SwaptionHelper`
+  / `CapHelper.marketValue` (1e-12) while QuantLib's `JamshidianSwaptionEngine` and `AnalyticCapFloorEngine` ignore the
+  basis whatever the index curve is (they price the swap as an OIS swap), so QuantLib's calibration to dual-curve prices
+  fits a model that cannot represent them (12.7% price error on the test grid against 4.0% for the dual-curve model);
+  the new `hwdual` area of `tools/QuantLibParity` documents the difference. `samples/02-YieldCurve` is rebuilt on an
+  EStr OIS curve, a Euribor 6M curve and a dual-curve Hull-White calibration.
 - **Bachelier (normal) model and normal implied volatility** (`ClosedForm`). `BachelierKernels` (allocation-free, with
   `PriceAt` / `PriceArray`, `GreeksAt` / `GreeksArray` and `ImpliedVolatilityAt` / `ImpliedVolatilityArray` `[EntryPoint]`
   loops for the GPU) and the validating host API `Bachelier.Price` / `Greeks` price calls and puts on a forward that may be
@@ -210,6 +233,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **`samples/02-YieldCurve` is a post-LIBOR curve sample** (`samples`). It builds an EStr OIS curve and a Euribor 6M curve
+  discounted on it, prices a swap on both curves and calibrates a dual-curve Hull-White model to normal-volatility swaptions; the
+  fixed-rate bond part moved out (the bond API is unchanged).
 - **Heston COS default of 4096 cosine terms instead of 512** (`ClosedForm`). With large vol of vol and strong correlation
   (xi = 1, rho = -0.9, Feller condition violated) 512 terms left errors up to 1.2% of the price against QuantLib 1.44
   `AnalyticHestonEngine`, and `HestonCalibrator` used the same default, so a calibration crossing that region priced with

@@ -7,7 +7,7 @@ data, so a run reproduces the excerpts, and they need nothing but the .NET 8 SDK
 | Sample | Shows | Library projects used |
 | --- | --- | --- |
 | [01-OptionPricing](01-OptionPricing) | Black-Scholes-Merton price and Greeks, implied volatility round trip, Heston (COS) price, strike ladder | `ClosedForm` |
-| [02-YieldCurve](02-YieldCurve) | EUR-like curve bootstrapped from deposits and swaps (TARGET, day counts), fixed-rate bond and swap pricing | `Market` |
+| [02-YieldCurve](02-YieldCurve) | Post-LIBOR EUR curves: EStr OIS curve, Euribor 6M curve bootstrapped on it, dual-curve swap, Hull-White calibrated to normal-volatility swaptions with the Euribor basis | `Market`, `ClosedForm` |
 | [03-VolatilitySurface](03-VolatilitySurface) | SVI fit to noisy smiles, butterfly and calendar arbitrage checks, interpolated surface, price from the surface | `Volatility`, `Market`, `ClosedForm` |
 | [04-MonteCarloVaR](04-MonteCarloVaR) | Ledoit-Wolf covariance, full-revaluation Monte Carlo VaR / ES with decomposition on the CPU, optional GPU run through Hybridizer with CPU/GPU comparison | `Risk`, `ClosedForm` |
 | [05-Backtest](05-Backtest) | ERC vs minimum variance vs 60/40 on a synthetic panel, stationary-bootstrap distribution of Sharpe ratios | `Backtesting`, `Portfolio`, `TimeSeries`, `Risk` |
