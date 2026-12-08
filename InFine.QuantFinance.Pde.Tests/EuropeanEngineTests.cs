@@ -49,11 +49,11 @@ namespace InFine.QuantFinance.Pde.Tests
             var market = PdeMarket.BlackScholes(100.0, 0.05, 0.02, 0.2);
             var engine = new FdBlackScholesVanillaEngine(market);
             foreach (var strike in new[] { 70.0, 90.0, 100.0, 110.0, 140.0 })
-            foreach (var type in new[] { OptionType.Call, OptionType.Put })
-            {
-                var expected = BlackScholes.Price(type, 100.0, strike, 1.0, 0.05, 0.02, 0.2);
-                Approx.Close(expected, engine.European(type, strike, 1.0).Price, 2e-3, $"{type} K={strike}");
-            }
+                foreach (var type in new[] { OptionType.Call, OptionType.Put })
+                {
+                    var expected = BlackScholes.Price(type, 100.0, strike, 1.0, 0.05, 0.02, 0.2);
+                    Approx.Close(expected, engine.European(type, strike, 1.0).Price, 2e-3, $"{type} K={strike}");
+                }
         }
 
         [Fact]
@@ -277,12 +277,12 @@ namespace InFine.QuantFinance.Pde.Tests
             Approx.Close(BlackScholes.Price(OptionType.Call, 100.0, 100.0, 1.0 / 365.0, 0.05, 0.02, 0.2), oneDay.Price, 1e-3, "one day");
             // deep in and out of the money, beyond the default domain on one side
             foreach (var strike in new[] { 20.0, 400.0 })
-            foreach (var type in new[] { OptionType.Call, OptionType.Put })
-            {
-                var result = engine.European(type, strike, 1.0);
-                Assert.True(double.IsFinite(result.Price) && double.IsFinite(result.Delta) && double.IsFinite(result.Gamma) && double.IsFinite(result.Theta));
-                Approx.Close(BlackScholes.Price(type, 100.0, strike, 1.0, 0.05, 0.02, 0.2), result.Price, 2e-3, $"{type} K={strike}");
-            }
+                foreach (var type in new[] { OptionType.Call, OptionType.Put })
+                {
+                    var result = engine.European(type, strike, 1.0);
+                    Assert.True(double.IsFinite(result.Price) && double.IsFinite(result.Delta) && double.IsFinite(result.Gamma) && double.IsFinite(result.Theta));
+                    Approx.Close(BlackScholes.Price(type, 100.0, strike, 1.0, 0.05, 0.02, 0.2), result.Price, 2e-3, $"{type} K={strike}");
+                }
         }
 
         [Fact]

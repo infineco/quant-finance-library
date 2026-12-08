@@ -34,8 +34,8 @@ namespace InFine.QuantFinance.Pde.Tests
                 {
                     var level = IsUp(barrier) ? 115.0 : 90.0;
                     foreach (var strike in new[] { 95.0, 105.0 })
-                    foreach (var rebate in new[] { 0.0, 3.0 })
-                        data.Add(type, barrier, level, strike, rebate);
+                        foreach (var rebate in new[] { 0.0, 3.0 })
+                            data.Add(type, barrier, level, strike, rebate);
                 }
             }
             // strike on the knock-out side of the barrier: the barrier then cuts the payoff (a jump at the boundary at maturity)
@@ -129,10 +129,10 @@ namespace InFine.QuantFinance.Pde.Tests
         {
             var data = new TheoryData<int, OptionType, BarrierType, double, double>();
             foreach (var count in new[] { 4, 12 })
-            foreach (var type in new[] { OptionType.Call, OptionType.Put })
-            foreach (var barrier in new[] { BarrierType.DownOut, BarrierType.UpOut, BarrierType.DownIn, BarrierType.UpIn })
-            foreach (var rebate in new[] { 0.0, 2.0 })
-                data.Add(count, type, barrier, IsUp(barrier) ? 112.0 : 92.0, rebate);
+                foreach (var type in new[] { OptionType.Call, OptionType.Put })
+                    foreach (var barrier in new[] { BarrierType.DownOut, BarrierType.UpOut, BarrierType.DownIn, BarrierType.UpIn })
+                        foreach (var rebate in new[] { 0.0, 2.0 })
+                            data.Add(count, type, barrier, IsUp(barrier) ? 112.0 : 92.0, rebate);
             return data;
         }
 
