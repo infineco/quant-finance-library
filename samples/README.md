@@ -12,6 +12,7 @@ data, so a run reproduces the excerpts, and they need nothing but the .NET 8 SDK
 | [04-MonteCarloVaR](04-MonteCarloVaR) | Ledoit-Wolf covariance, full-revaluation Monte Carlo VaR / ES with decomposition on the CPU, optional GPU run through Hybridizer with CPU/GPU comparison | `Risk`, `ClosedForm` |
 | [05-Backtest](05-Backtest) | ERC vs minimum variance vs 60/40 on a synthetic panel, stationary-bootstrap distribution of Sharpe ratios | `Backtesting`, `Portfolio`, `TimeSeries`, `Risk` |
 | [06-LocalVolatility](06-LocalVolatility) | SSVI calibration, Dupire local volatility, PDE repricing of the smile, barrier options by PDE and an autocallable by Monte Carlo, each under local vs flat volatility | `Volatility`, `Pde`, `Market`, `ClosedForm`, `Random` |
+| [07-FiniteDifferences](07-FiniteDifferences) | American and Bermudan puts, barriers and discrete dividends by the 1D PDE against tree and closed-form references, Heston by ADI against COS (and an American Heston put), a two-asset Bermudan max call by multi-factor Longstaff-Schwartz | `Pde`, `LongstaffSchwartz`, `Models`, `ClosedForm` |
 
 Run any of them from the repository root:
 
@@ -26,7 +27,7 @@ Sample 04 is the one to read to see Hybridizer at work: the same scenarios run o
 or on a machine where the Hybridizer runtime does not load (for example an Apple Silicon Mac), it prints why and carries on
 with the CPU part.
 
-Sample 06 runs on the host only (no Hybridizer type is loaded), so it runs on Apple Silicon as well.
+Samples 06 and 07 run on the host only (no Hybridizer type is loaded), so they run on Apple Silicon as well.
 
 The data are synthetic and the quotes illustrative: the samples show how to call the library, not market levels.
 The samples are part of `QuantFinance.sln`, so CI builds them, but they are not packaged.

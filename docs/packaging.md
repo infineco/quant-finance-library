@@ -15,12 +15,12 @@ whether the package references it directly (the others get it transitively when 
 | `Scheduling` | Parallel executors, `alignedindex`, reductions | none | yes |
 | `Numerics` | Allocation-free numerical kernels (interpolation, discount-curve evaluation, tridiagonal solver), finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix | none | no |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers | `ClosedForm` | yes |
-| `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, barrier / Asian / lookback, Heston, Hull-White, multi-asset references | `Arithmetic`, `Numerics`, `Scheduling` | yes |
+| `ClosedForm` | Black-Scholes-Merton, Black-76 (shifted too), Bachelier (normal), implied volatility, barrier / Asian / lookback, Heston, Hull-White (one and two curves), multi-asset references | `Arithmetic`, `Numerics`, `Scheduling` | yes |
 | `Models` | Diffusion kernels (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) and their adjoints | `ClosedForm`, `Numerics`, `Scheduling` | yes |
 | `Payoffs` | Monte Carlo payoffs (vanillas, Asian, barrier, lookback, baskets, autocallables), pathwise and adjoint Greeks | `Models`, `Scheduling` | yes |
-| `LongstaffSchwartz` | Least-squares Monte Carlo for American options | `Models`, `Payoffs`, `Scheduling` | yes |
-| `Market` | Dates, calendars, day counters, schedules, curve instruments, yield curves | `Numerics` | no |
-| `Pde` | Finite-difference engines: one-dimensional Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) with allocation-free per-step kernels, and a two-dimensional Heston ADI engine (European, American, Bermudan) | `ClosedForm`, `Market`, `Numerics`, `Volatility` | no |
+| `LongstaffSchwartz` | Least-squares Monte Carlo for American options (quadratic regression, the Hybridizer-compiled path) and multi-factor, multi-asset Bermudan options (QR regression, host only) | `Models`, `Payoffs`, `Scheduling` | yes |
+| `Market` | Dates, calendars, day counters, schedules, overnight indices, curve instruments (deposits, FRAs, swaps, OIS and tenor basis swaps), single- and dual-curve yield curves | `Numerics` | no |
+| `Pde` | Finite-difference engines: one-dimensional Black-Scholes (European, American, Bermudan, barriers, discrete dividends, local volatility) with allocation-free per-step kernels, and a two-dimensional Heston ADI engine (European, American, Bermudan) | `ClosedForm`, `Market`, `Numerics`, `Volatility` | via `ClosedForm` |
 | `Volatility` | SVI / SSVI slices and surfaces, arbitrage checks, calibration, Dupire local volatility and its host Monte Carlo | `ClosedForm`, `Market`, `Numerics` | via `ClosedForm` |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR by full revaluation, stress tests | `ClosedForm`, `Numerics`, `Random` | yes |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance optimisation, Black-Litterman | `Numerics`, `Risk` | via `Risk` |

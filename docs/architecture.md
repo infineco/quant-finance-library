@@ -70,10 +70,11 @@ buffer.
 
 The intended flow of a path-dependent price:
 
-1. Random numbers: generators in `InFine.QuantFinance.Random` (MRG32K3A, Philox, plus MKL and cuRAND wrappers).
+1. Random numbers: generators in `InFine.QuantFinance.Random` (MRG32K3A, Philox, scrambled Sobol with a Brownian bridge, plus
+   MKL and cuRAND wrappers).
 2. Brownian increments: `IBrownian` implementations in `Models/Concepts`.
-3. Diffusion: `EquityDiffusion` and `BlackScholesMerton` fill the spot matrix over a schedule; a Heston model
-   also exists.
+3. Diffusion: `EquityDiffusion` and `BlackScholesMerton` fill the spot matrix over a schedule; Heston, local-volatility,
+   correlated log-normal and Hull-White diffusions also exist.
 4. Payoff: payoff types (for example `EuropeanCallOption`, `VarianceSwap`) read the spot and write a premium
    per simulation.
 5. Reduction: an executor reduces per-simulation premiums to a price.
@@ -86,8 +87,9 @@ currently exercised.
 Users describe markets and products with dates; kernels only see arrays of doubles on one clock. The two sides
 are kept apart by project boundaries:
 
-- `InFine.QuantFinance.Market` is the host model: dates, holiday calendars, day counters, schedules, curve
-  instruments and bootstrapped curves (single-curve, or a forecast curve discounted on an exogenous one with
+- `InFine.QuantFinance.Market` is the host model: dates, holiday calendars, day counters, schedules, overnight indices
+  (`OvernightIndex`: EStr, SOFR), curve instruments (deposits, FRAs, swaps, `OisSwap`, `TenorBasisSwap`) and bootstrapped curves
+  (single-curve, an OIS curve, or a forecast curve discounted on an exogenous one with
   `PiecewiseYieldCurveBuilder.WithDiscountCurve`, which prices each `ICurveInstrument` with
   `ImpliedRate(discountCurve, forecastCurve)`). Idiomatic C# (exceptions, allocation, LINQ); it does not reference
   Hybridizer, so it loads on any host.
@@ -352,7 +354,6 @@ delegate).
   (`LocalVolatilitySurfaceTests`), the noise-free counterpart of the Monte Carlo repricing, and agree with QuantLib 1.44's
   `FdBlackScholesVanillaEngine(localVol=True)` over a bicubic `BlackVarianceSurface` to within QuantLib's own interpolation error
   (about 1e-3 of the price, see the `localvol` area of `tools/QuantLibParity`).
-
 - **Heston: `FdHestonVanillaEngine`.** The two-dimensional equation in `x = ln S` and `v`,
   `u_tau = v/2 u_xx + (r - q - v/2) u_x + xi^2 v/2 u_vv + kappa (theta - v) u_v + rho xi v u_xv - r u`, solved on a tensor grid
   (node `(i, j)` at `j * nx + i`): the spot axis is a `PdeGrid` (same domain rules as the 1D engines, with the expected average

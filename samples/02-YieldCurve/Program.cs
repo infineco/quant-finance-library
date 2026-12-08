@@ -42,7 +42,7 @@ Console.WriteLine($"Bootstrap: {estrResult.Passes} pass(es), max repricing error
 // ---- Euribor 6M forecast curve: deposit, FRAs and swaps, bootstrapped with the EStr curve as the discount curve. ----
 (string Kind, string Tenor, double Quote)[] euriborQuotes =
 {
-    ("deposit", "6M", 0.02105), ("fra", "6M", 0.02148), ("fra", "12M", 0.02215), ("swap", "2Y", 0.02390), ("swap", "3Y", 0.02455),
+    ("deposit", "6M", 0.02215), ("fra", "6M", 0.02290), ("fra", "12M", 0.02390), ("swap", "2Y", 0.02390), ("swap", "3Y", 0.02455),
     ("swap", "5Y", 0.02575), ("swap", "7Y", 0.02690), ("swap", "10Y", 0.02830), ("swap", "15Y", 0.02930), ("swap", "20Y", 0.02945),
     ("swap", "30Y", 0.02845),
 };

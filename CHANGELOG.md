@@ -43,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   of implied volatility) now also runs outside the Hybridizer coherence suite.
 - **Sample `06-LocalVolatility`**: SSVI calibration, local volatility next to the implied one, PDE repricing of the smile,
   barrier options by PDE and an autocallable by Monte Carlo under local versus flat volatility (runs on the host only).
+- **Sample `07-FiniteDifferences`**: American and Bermudan puts by the 1D PDE against a binomial tree and the closed form, barriers
+  against Reiner-Rubinstein (continuous) and the Broadie-Glasserman-Kou correction (discrete), discrete dividends, Heston ADI against
+  the COS price plus an American Heston put, and a two-asset Bermudan max call by multi-factor Longstaff-Schwartz against the
+  Broadie-Glasserman benchmark (host only, about 3 seconds, runs on Apple Silicon).
 - **One-dimensional finite-difference engines** (new package `InFine.QuantFinance.Pde`). `FdBlackScholesVanillaEngine`
   prices European, American and Bermudan calls and puts; `FdBlackScholesBarrierEngine` prices the eight single-barrier
   types with a rebate, with continuous or discrete monitoring. The PDE is solved in `ln S` on a non-uniform grid
@@ -235,7 +239,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **`samples/02-YieldCurve` is a post-LIBOR curve sample** (`samples`). It builds an EStr OIS curve and a Euribor 6M curve
   discounted on it, prices a swap on both curves and calibrates a dual-curve Hull-White model to normal-volatility swaptions; the
-  fixed-rate bond part moved out (the bond API is unchanged).
+  fixed-rate bond part moved out (the bond API is unchanged). Its illustrative Euribor deposit and FRA quotes give a smooth
+  24-28 bp zero-rate basis to EStr along the whole curve instead of a kink at the 2-year swap.
 - **Heston COS default of 4096 cosine terms instead of 512** (`ClosedForm`). With large vol of vol and strong correlation
   (xi = 1, rho = -0.9, Feller condition violated) 512 terms left errors up to 1.2% of the price against QuantLib 1.44
   `AnalyticHestonEngine`, and `HestonCalibrator` used the same default, so a calibration crossing that region priced with

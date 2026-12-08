@@ -20,11 +20,22 @@ order can change as the work progresses. Issue numbers refer to the GitHub issue
 
 ## Next
 
+- Batched finite-difference pricing on the GPU: one one-dimensional PDE per thread on the allocation-free `FdmKernels`
+  (in progress).
 - Longstaff-Schwartz American pricing on the GPU without host-created delegates, by replacing them with
-  functors (#65).
-- Multi-curve interest rate modelling.
+  functors (#65). The multi-factor regressor (QR, several assets) stays on the host until then: a GPU version needs the same
+  functor rewrite, and a fixed-size basis reduced on the device (see `docs/architecture.md`).
+- Finite-difference follow-ups: second-order American exercise (penalty or Ikonen-Toivanen instead of the projection, which is
+  first order in time), Heston with discrete dividends and local volatility, local-stochastic volatility.
 - Second-order Greeks.
 - Single-precision GPU kernels.
+
+## Recently delivered
+
+- Multi-curve rates: overnight indices (EStr, SOFR), OIS swaps and curves, forecast curves bootstrapped on an exogenous discount
+  curve, tenor basis swaps, dual-curve Hull-White, Bachelier and shifted Black volatilities.
+- One-dimensional Black-Scholes and Heston finite-difference engines (`Pde`), Dupire local volatility on SSVI surfaces (PDE and
+  Monte Carlo, CPU and GPU), multi-factor Longstaff-Schwartz on the host, and the QuantLib parity tool that checks them.
 
 ## Upstream Hybridizer fixes
 
@@ -37,5 +48,7 @@ Issues we track with the Hybridizer vendor, which affect what the library can do
 
 ## Not on the roadmap
 
-Rates, credit and FX coverage beyond what is listed above are not planned yet. Requests for them are welcome
-as feature requests, but they will be prioritised against the list above.
+Rates coverage is the multi-curve toolkit above (overnight and Ibor indices, OIS and basis curves, swaps, one-factor
+Hull-White with caps, floors and swaptions, normal and shifted-lognormal vols). Not planned yet: SABR and rates volatility cubes,
+Bermudan swaptions in Hull-White trees or PDEs, multi-factor rates and Libor market models, inflation, credit and FX. Requests
+for them are welcome as feature requests, but they will be prioritised against the list above.
