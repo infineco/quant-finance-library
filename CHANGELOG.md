@@ -17,6 +17,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `Fdm1dMesher.Concentrating` build a grid with its `Dplus` / `Dminus` spacings; the concentrated grid (Tavella-Randall,
   optionally with a node exactly on a strike, spot or barrier) matches QuantLib 1.44's `Concentrating1dMesher` node by
   node.
+- **Local volatility in the Monte Carlo diffusion, on CPU and GPU** (`Models`, `Volatility`, `Numerics`).
+  `LocalVolatilityTable.Build` tabulates a `LocalVolatilitySurface` on the simulation steps (midpoint of each step) and a
+  uniform `ln S` grid; `LocalVolatilityGrid : IVolatility` carries the table and `EquityDiffusion` reads it unchanged
+  (linear interpolation in `ln S`, flat outside the range, allocation-free `UniformGridKernels.LinearFlat`).
+  `LocalVolatilityDiffusion<Rate, LogSpot, Brownian, Schedule>` is the registered `ISimulatable` for the device, and
+  `EquityDiffusion<LocalVolatilityGrid, ...>` is registered for `ConstantRate` and `CurveRate`.
 - **Dupire local volatility on SSVI and SVI surfaces** (`Volatility`). `LocalVolatilitySurface` wraps any
   `VolatilitySurface` and evaluates Gatheral's total-variance form of Dupire's formula (eq. 1.10) in `(t, k)` or
   `(t, spot level)`; the denominator is the existing butterfly function `g(k)`. Points with butterfly or calendar

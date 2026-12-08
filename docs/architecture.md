@@ -260,6 +260,21 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
   floored, with the cause in `LocalVarianceEvaluation.Flags`; it is never NaN. `SsviThetaInterpolation.MonotoneCubic`
   makes `theta_t` continuously differentiable (monotone, through the origin and the pillars, then a line of the end
   slope) so the local volatility is continuous at the pillars; the default linear `theta_t` makes it jump there.
+- `LocalVolatilityTable.Build(local, pillarTimes)` compiles that local volatility, on the host and once per pricing, to a
+  flat array `sigma[step * nodeCount + node]`: row `i` is the step `[t_i, t_{i+1}]` evaluated at its midpoint (the surface
+  has no local volatility at `t = 0`, and the midpoint is the second-order choice for a volatility frozen over the step),
+  the nodes are uniform in `ln S` (default 1024 nodes over the forwards plus or minus 6 at-the-money standard deviations,
+  shared by every row). `Models.Concepts.LocalVolatilityGrid : IVolatility` takes that array
+  (`new LocalVolatilityGrid(table.Values, table.RowCount, table.NodeCount, table.LnSMin, table.LnSMax)`) and its
+  indexer `volatility[lnS, simId, timeIndex]` is `Numerics.UniformGridKernels.LinearFlat`: linear in `ln S`, flat beyond
+  the range, no allocation, no exception. `EquityDiffusion` reads the volatility at the log-spot of the start of the
+  step, so a local-volatility model needs no change to the diffusion kernel;
+  `Models.Diffusion.LocalVolatilityDiffusion<Rate, LogSpot, Brownian, Schedule>` is the registered `ISimulatable` for the
+  device (the drift is `r - q`, the discount rate `r`). The grid lives in `Models` and the table in `Volatility`
+  because `Models` does not reference `Volatility` (nor `Volatility` the Hybridizer runtime): the table holds plain
+  arrays and the two meet through the constructor arguments. The Euler scheme with a frozen volatility has a
+  first-order weak error: refine the steps where the smile is steep (short maturities), or extrapolate two step sizes on
+  the same Brownian path (see `Test_LocalVolatility` in the coherence tests, which reprices an SSVI surface this way).
 
 ## Portfolio risk: covariance estimation
 

@@ -15,6 +15,8 @@ namespace InFine.QuantFinance.Models.Diffusion
     [HybridRegisterTemplate(Specialize = typeof(EquityDiffusion<ConstantVolatility, ConstantRate, Models.Concepts.ArrayDoubleSpot, Models.Concepts.ArrayBrownian, Models.Concepts.PrecalculatedSchedule>))]
     [HybridRegisterTemplate(Specialize = typeof(EquityDiffusion<ConstantVolatility, ConstantRate, Models.Concepts.UnalignedArrayDoubleSpot, Models.Concepts.UnalignedArrayBrownian, Models.Concepts.PrecalculatedSchedule>))]
     [HybridRegisterTemplate(Specialize = typeof(EquityDiffusion<ConstantVolatility, CurveRate, Models.Concepts.ArrayDoubleSpot, Models.Concepts.ArrayBrownian, Models.Concepts.PrecalculatedSchedule>))]
+    [HybridRegisterTemplate(Specialize = typeof(EquityDiffusion<LocalVolatilityGrid, ConstantRate, Models.Concepts.ArrayDoubleSpot, Models.Concepts.ArrayBrownian, Models.Concepts.PrecalculatedSchedule>))]
+    [HybridRegisterTemplate(Specialize = typeof(EquityDiffusion<LocalVolatilityGrid, CurveRate, Models.Concepts.ArrayDoubleSpot, Models.Concepts.ArrayBrownian, Models.Concepts.PrecalculatedSchedule>))]
     public class EquityDiffusion<Volatility, Rate, LogSpot, Brownian, Schedule>
         where Volatility : IVolatility
         where Rate : IRate
