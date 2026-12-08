@@ -162,6 +162,41 @@ namespace InFine.QuantFinance.Coherence.Tests
             Assert.Equal(0.10, grid[-9.0, 0, 0]);
         }
 
+        // ------------------------------------------------------------------ the host simulator
+
+        [HybridizerFact]
+        public void HostSimulator_ReproducesTheKernelDiffusion()
+        {
+            // LocalVolatilityMonteCarlo (Volatility, no Hybridizer type) is the host twin of LocalVolatilityDiffusion: same table, same
+            // LinearFlat lookup, same log-Euler step with the drift ln(F(t_{i+1}) / F(t_i)) in place of (r - q) dt. On the same Philox
+            // draws the log-spot differs only by the rounding of exp, log and sqrt, a few ulps per step (measured 1.6e-14 on a log-spot
+            // of order 5 over 72 steps): 1e-12 absolute, a margin of 60.
+            const int steps = 72;
+            double[] times = new double[steps + 1];
+            for (int i = 0; i <= steps; i++) times[i] = 3.0 * i / steps;
+            var host = new LocalVolatilityMonteCarlo(new LocalVolatilitySurface(Ssvi()), times);
+
+            var schedule = new PrecalculatedSchedule(times);
+            var brownian = Allocation.Prime(new ArrayBrownian(Market.Paths, steps));
+            new PhiloxBrownianFill<ArrayBrownian>(Market.Seed, Market.SpotStream, steps, brownian).Simulate(0, Market.Paths);
+            ArrayDoubleSpot logSpot = NewLogSpot(Market.Paths, steps);
+            new LocalVolatilityDiffusion<ConstantRate, ArrayDoubleSpot, ArrayBrownian, PrecalculatedSchedule>(
+                GridOf(host.Table), new ConstantRate(Rate - Dividend), logSpot, brownian, schedule).Simulate(0, Market.Paths);
+
+            var z = new double[steps];
+            var path = new double[steps + 1];
+            double worst = 0.0;
+            for (int p = 0; p < Market.Paths; p++)
+            {
+                for (int t = 0; t < steps; t++) z[t] = brownian[p, t];
+                host.SimulatePath(z, path);
+                for (int t = 0; t <= steps; t++)
+                    worst = Math.Max(worst, Math.Abs(Math.Log(path[t]) - logSpot[p, t]));
+            }
+            Assert.True(worst <= 1e-12, $"max |ln S host - ln S kernel| = {worst:E2}");
+            _output.WriteLine($"host simulator vs kernel diffusion: max |delta ln S| = {worst:E2} over {Market.Paths} paths x {steps} steps");
+        }
+
         // ------------------------------------------------------------------ flat surface: Black-Scholes
 
         [HybridizerFact]

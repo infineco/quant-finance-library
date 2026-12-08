@@ -287,13 +287,24 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
   arrays and the two meet through the constructor arguments. The Euler scheme with a frozen volatility has a
   first-order weak error: refine the steps where the smile is steep (short maturities), or extrapolate two step sizes on
   the same Brownian path (see `Test_LocalVolatility` in the coherence tests, which reprices an SSVI surface this way).
+- `LocalVolatilityMonteCarlo` is the host-side (Hybridizer-free, so it also runs on arm64) twin of that kernel path: the same
+  table, the same `LinearFlat` lookup and the same log-Euler step, with the drift read from the surface's forward curve
+  (`ln F(t_{i+1}) / F(t_i)`, so `S / F` is a martingale on the grid). It simulates one path at a time from standard normal
+  draws that the caller supplies (pseudo-random, or scrambled Sobol with `Random.BrownianBridge`), allocation-free, and
+  `CoarsenNormals` / `CoarsenTimes` give the draws and the times of the grid with every other pillar removed, driven by the
+  same Brownian path, for the Richardson combination `2 P_fine - P_coarse`. It lives in `Volatility` rather than next to the
+  kernel because `Models` must not reference `Volatility` and `Volatility` must not reference `Random` (the draws come from the
+  caller); the coherence tests check that it reproduces `LocalVolatilityDiffusion` to 1.6e-14 in log-spot, and
+  `LocalVolatilityMonteCarloTests` reprices the SSVI surface with it (Richardson error below 0.7 bp of implied volatility).
 
 ## Finite-difference PDE engines
 
 `InFine.QuantFinance.Pde` solves the Black-Scholes PDE in `x = ln S`,
 `V_t + a V_xx + (r - q - a) V_x - r V = 0` with `a = sigma(t, S)^2 / 2`, on a non-uniform grid, backwards from the payoff to
-`t = 0`. It depends on `ClosedForm` (option type, barrier kernels), `Market` (`IYieldCurve`) and `Numerics` (the tridiagonal
-solver and `Fdm1dMesher`).
+`t = 0`. It depends on `ClosedForm` (option type, barrier kernels), `Market` (`IYieldCurve`), `Numerics` (the tridiagonal
+solver and `Fdm1dMesher`) and `Volatility` (only for the `LocalVolatilities.FromSurface` adapter below; the dependency goes
+this way because the surface library must stay free of the pricing engines, and the engines read the surface through one
+delegate).
 
 - **Per-step core: `FdmKernels`.** Public static methods on caller-owned arrays, no allocation, no exception, no LINQ:
   `AssembleOperator` (three-point non-uniform stencils for the tridiagonal operator, free ends closed by zero gamma in `S`,
@@ -329,6 +340,18 @@ solver and `Fdm1dMesher`).
   and `ValueAt(s)` for other spots.
 - **Local volatility.** `LocalVolatility` is a delegate `(t, S) -> sigma`, evaluated at the nodes on the time levels of the step,
   which is the entry point for a Dupire surface; `LocalVolatilities.TimeDependent` is piecewise linear in time.
+  `LocalVolatilities.FromSurface(LocalVolatilitySurface, minimumTime = 1e-3)` is the adapter from the SSVI/SVI local volatility:
+  `(t, S) => surface.LocalVolatility(max(t, minimumTime), S)`. The surface needs `t > 0` and the engines evaluate the volatility on
+  the time levels of every step, the first of which is `t = 0`, so below `minimumTime` the surface is extended constantly in time.
+  That floor is the only approximation of the adapter: it biases a price by an amount of order `minimumTime / T` of the
+  local-volatility variance, and a much smaller floor is worse, not better, because the local volatility of an SSVI wing grows
+  without bound as `t -> 0` and a coarse time step then samples that spike at the very first level (measured on the
+  400 x 800 grid, the 1e-3 floor gives at most 0.2 bp of implied volatility on 0.25-3 year options with |k| <= 0.3 and 1e-5 gives up to 5 bp; the engine's
+  own `ReferenceVolatility` reads the volatility at step midpoints and is unaffected). Under the local volatility of an SSVI surface
+  with monotone cubic `theta`, European prices reproduce the SSVI implied volatilities within 0.2 bp on 400 time steps x 800 nodes
+  (`LocalVolatilitySurfaceTests`), the noise-free counterpart of the Monte Carlo repricing, and agree with QuantLib 1.44's
+  `FdBlackScholesVanillaEngine(localVol=True)` over a bicubic `BlackVarianceSurface` to within QuantLib's own interpolation error
+  (about 1e-3 of the price, see the `localvol` area of `tools/QuantLibParity`).
 
 The references used by the tests are the Black-Scholes and barrier closed forms, QuantLib 1.44 `FdBlackScholesVanillaEngine` (European
 with dividends, American and Bermudan, the American ones on the Richardson limit), and an exact-transition quadrature written for

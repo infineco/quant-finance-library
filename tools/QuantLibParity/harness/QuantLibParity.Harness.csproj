@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\InFine.QuantFinance.LongstaffSchwartz\InFine.QuantFinance.LongstaffSchwartz.csproj" />
     <ProjectReference Include="..\..\..\InFine.QuantFinance.Market\InFine.QuantFinance.Market.csproj" />
     <ProjectReference Include="..\..\..\InFine.QuantFinance.Volatility\InFine.QuantFinance.Volatility.csproj" />
+    <ProjectReference Include="..\..\..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
     <ProjectReference Include="..\..\..\InFine.QuantFinance.Risk\InFine.QuantFinance.Risk.csproj" />
     <ProjectReference Include="..\..\..\InFine.QuantFinance.TimeSeries\InFine.QuantFinance.TimeSeries.csproj" />
   </ItemGroup>

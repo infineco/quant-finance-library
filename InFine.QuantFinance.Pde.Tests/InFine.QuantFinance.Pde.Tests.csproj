@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj" />
+    <ProjectReference Include="..\InFine.QuantFinance.Volatility\InFine.QuantFinance.Volatility.csproj" />
   </ItemGroup>
 
 </Project>

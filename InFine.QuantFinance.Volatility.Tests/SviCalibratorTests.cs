@@ -55,7 +55,7 @@ namespace InFine.QuantFinance.Volatility.Tests
             // The fitted smile must stay within the noise band of the true one over the quoted range.
             var truth = new SviRawParameters(0.01, 0.08, -0.4, 0.05, 0.2);
             const double t = 0.5, noise = 0.002;
-            var quotes = Quotes(truth, t, 100.0, Moneyness, new Random(seed), noise);
+            var quotes = Quotes(truth, t, 100.0, Moneyness, new System.Random(seed), noise);
             var result = SviCalibrator.Calibrate(quotes);
             Assert.True(result.Converged, result.Status.ToString());
 

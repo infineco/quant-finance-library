@@ -2,11 +2,16 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using InFine.QuantFinance.ClosedForm;
+using InFine.QuantFinance.Pde;
 using InFine.QuantFinance.Volatility;
 
 namespace InFine.QuantFinance.QuantLibParity
 {
-    /// <summary>Dupire local volatility on an SSVI surface (<c>LocalVolatilitySurface</c>, linear theta).</summary>
+    /// <summary>
+    /// Dupire local volatility on an SSVI surface (<c>LocalVolatilitySurface</c>, linear theta) and the finite-difference prices
+    /// under it (<c>FdBlackScholesVanillaEngine</c> with <c>LocalVolatilities.FromSurface</c>).
+    /// </summary>
     internal static class LocalVolArea
     {
         /// <summary>F(t) = S exp((r - q) t).</summary>
@@ -40,7 +45,21 @@ namespace InFine.QuantFinance.QuantLibParity
                 vol[i] = local.LocalVolatility(ts[i], ks[i]);
                 regular[i] = local.EvaluateAtLevel(ts[i], ks[i]).IsRegular;
             }
-            File.WriteAllText(args.OutputPath, JsonSerializer.Serialize(new { localVol = vol, regular }));
+
+            // European prices by the PDE under the local volatility, on the grid sizes of the QuantLib engine.
+            double[] pdeT = Arr("pdeT"), pdeK = Arr("pdeStrike"), pdeSign = Arr("pdeSign");
+            var options = new PdeOptions
+            {
+                TimeSteps = inp.GetProperty("pdeTimeSteps").GetInt32(),
+                SpaceNodes = inp.GetProperty("pdeSpaceNodes").GetInt32(),
+                DampingSteps = inp.GetProperty("pdeDampingSteps").GetInt32(),
+            };
+            var market = new PdeMarket(spot, LocalVolatilities.FromSurface(local), new FlatRate(r), new FlatRate(q));
+            var engine = new FdBlackScholesVanillaEngine(market, options);
+            var pdePrice = new double[pdeT.Length];
+            for (int i = 0; i < pdeT.Length; i++)
+                pdePrice[i] = engine.European(pdeSign[i] > 0 ? OptionType.Call : OptionType.Put, pdeK[i], pdeT[i]).Price;
+            File.WriteAllText(args.OutputPath, JsonSerializer.Serialize(new { localVol = vol, regular, pdePrice }));
         }
     }
 }

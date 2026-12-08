@@ -8,7 +8,8 @@
     Finite-difference PDE engines in x = ln S. The per-time-step core (operator assembly, theta step, dividend jump,
     exercise projection, cubic interpolation: FdmKernels) is allocation-free static code on caller-owned arrays, so a
     batched GPU version can reuse it; everything above it (grids, engines, results) is host code that validates with
-    exceptions and allocates. This project does not reference Hybridizer itself, only through ClosedForm.
+    exceptions and allocates. This project does not reference Hybridizer itself, only through ClosedForm. It references Volatility only so that
+    a LocalVolatilitySurface plugs in as a LocalVolatility delegate (LocalVolatilities.FromSurface); Volatility knows nothing of Pde.
   -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
@@ -21,6 +22,7 @@
     <ProjectReference Include="..\InFine.QuantFinance.ClosedForm\InFine.QuantFinance.ClosedForm.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Market\InFine.QuantFinance.Market.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Numerics\InFine.QuantFinance.Numerics.csproj" />
+    <ProjectReference Include="..\InFine.QuantFinance.Volatility\InFine.QuantFinance.Volatility.csproj" />
   </ItemGroup>
 
 </Project>

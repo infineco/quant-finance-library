@@ -28,6 +28,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   standard errors 0.02-0.03), and, on the Hybridizer host path, the existing quadratic Longstaff-Schwartz (identical price to
   6 digits).
 
+- **PDE pricing under a Dupire local volatility** (`Pde`, `Volatility`). `LocalVolatilities.FromSurface(surface, minimumTime)`
+  turns a `LocalVolatilitySurface` (SSVI or SVI) into the `LocalVolatility` delegate of `PdeMarket`, so the European, American,
+  Bermudan and barrier engines run under the surface's local volatility; below `minimumTime` (default 1e-3 year, the surface
+  needs t > 0) the surface is extended constantly in time, which is documented with its measured effect. Under the local
+  volatility of an SSVI surface (monotone cubic theta, r and q nonzero) the PDE reproduces the SSVI implied volatilities of
+  European options within 0.2 bp on 400 time steps x 800 nodes, and agrees with QuantLib 1.44
+  `FdBlackScholesVanillaEngine(localVol=True)` over a bicubic `BlackVarianceSurface` to within QuantLib's interpolation
+  error (QuantLib itself is 5e-3 off the exact price on a 4.7 option, InFine 1e-3). `Pde` therefore references `Volatility`.
+- **`LocalVolatilityMonteCarlo`** (`Volatility`): host-side Monte Carlo paths under a local volatility, the Hybridizer-free twin
+  of `LocalVolatilityDiffusion` (same table, same lookup, same log-Euler step; 1.6e-14 apart in log-spot on the coherence
+  test), with `CoarsenNormals` / `CoarsenTimes` for the Richardson combination of two step sizes on one Brownian path. It
+  prices on any host, Apple Silicon included; the SSVI repricing check (Sobol + Brownian bridge, Richardson error below 0.7 bp
+  of implied volatility) now also runs outside the Hybridizer coherence suite.
+- **Sample `06-LocalVolatility`**: SSVI calibration, local volatility next to the implied one, PDE repricing of the smile,
+  barrier options by PDE and an autocallable by Monte Carlo under local versus flat volatility (runs on the host only).
 - **One-dimensional finite-difference engines** (new package `InFine.QuantFinance.Pde`). `FdBlackScholesVanillaEngine`
   prices European, American and Bermudan calls and puts; `FdBlackScholesBarrierEngine` prices the eight single-barrier
   types with a rebate, with continuous or discrete monitoring. The PDE is solved in `ln S` on a non-uniform grid
@@ -106,6 +121,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the target with Black-76, shifted Black-76 or Bachelier. The overloads taking a Black volatility are unchanged. The market
   prices match QuantLib 1.44's `SwaptionHelper` / `CapHelper` with `ql.Normal` / `ql.ShiftedLognormal`, and a calibration to a
   normal-volatility swaption grid reaches the same `(a, sigma)` as `ql.JamshidianSwaptionEngine` with `ql.LevenbergMarquardt`.
+  forms, models, market, overnight coupons, OIS swaps, numerics, risk statistics, finite-difference grids, Dupire
+  local volatility and the finite-difference prices under it; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
+  computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
+  entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
+  `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
+  part of `QuantFinance.sln` and is not shipped.
 - **Overnight indexed swaps and the OIS curve** (`Market`). `OisSwap` is a fixed leg against the compounded overnight leg of an
   `OvernightIndex` (€STR, SOFR), annual by default, paid `PaymentLagDays` business days after each period end, with notional,
   payer or receiver direction, an optional overnight spread and the ISDA 2021 lookback, lockout and observation shift. Built by

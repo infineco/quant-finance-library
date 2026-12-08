@@ -1,4 +1,5 @@
 using System;
+using InFine.QuantFinance.Volatility;
 
 namespace InFine.QuantFinance.Pde
 {
@@ -24,6 +25,46 @@ namespace InFine.QuantFinance.Pde
     /// <summary>Factories for the common <see cref="LocalVolatility"/> functions.</summary>
     public static class LocalVolatilities
     {
+        /// <summary>Default <c>minimumTime</c> of <see cref="FromSurface"/>: <c>1e-3</c> year, about a third of a day.</summary>
+        public const double DefaultMinimumTime = 1e-3;
+
+        /// <summary>
+        /// The Dupire local volatility of an implied-volatility surface as a <see cref="LocalVolatility"/>:
+        /// <c>(t, S) =&gt; surface.LocalVolatility(max(t, minimumTime), S)</c>.
+        /// <para>
+        /// <b>Why a floor on the time.</b> <see cref="LocalVolatilitySurface"/> needs <c>t &gt; 0</c> (the total variance
+        /// vanishes at 0 and the formula is 0/0), but the engines evaluate the volatility on the time levels of every step,
+        /// the first of which is <c>t = 0</c> (and read it there for the theta). Below <paramref name="minimumTime"/> the
+        /// delegate returns the value at <paramref name="minimumTime"/>: a constant extension of the surface in time. The
+        /// effect on a price is that of changing the volatility over <c>[0, minimumTime]</c> only, i.e. on a fraction
+        /// <c>minimumTime / T</c> of the life of the option, and it is small where the local volatility at the very short end
+        /// is close to that at <paramref name="minimumTime"/> (at the money and for moderate moneyness); in the wings of an SSVI
+        /// surface the local volatility grows without bound as <c>t -&gt; 0</c> (<c>theta^(-gamma)</c> in <c>phi</c>), so a smaller
+        /// floor does not make the prices more accurate there, it only exposes the clamps of the surface (<see
+        /// cref="LocalVolatilitySurface.MaximumLocalVariance"/>).
+        /// </para>
+        /// <para>
+        /// The surface evaluates its clamps and floors silently (see <see cref="LocalVolatilitySurface"/> and its flags): a
+        /// surface with static arbitrage gives a floored local volatility, not an exception, and so a price. The returned
+        /// delegate is cheap and allocation-free for an SSVI surface, and thread-safe if the surface is.
+        /// </para>
+        /// <para>
+        /// Dependency: this is the only place where <c>Pde</c> sees <c>Volatility</c>; the surface library does not reference the
+        /// finite-difference engines, and the engines read the surface only through this delegate.
+        /// </para>
+        /// </summary>
+        /// <param name="surface">The local volatility of an implied surface.</param>
+        /// <param name="minimumTime">Smallest time passed to the surface, positive and finite, in years.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="surface"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="minimumTime"/> is not positive and finite.</exception>
+        public static LocalVolatility FromSurface(LocalVolatilitySurface surface, double minimumTime = DefaultMinimumTime)
+        {
+            if (surface == null) throw new ArgumentNullException(nameof(surface));
+            if (!(minimumTime > 0.0) || !double.IsFinite(minimumTime))
+                throw new ArgumentOutOfRangeException(nameof(minimumTime), minimumTime, "The minimum time must be positive and finite.");
+            return (t, s) => surface.LocalVolatility(t < minimumTime ? minimumTime : t, s);
+        }
+
         /// <summary>A constant volatility (Black-Scholes).</summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="volatility"/> is negative or not finite.</exception>
         public static LocalVolatility Constant(double volatility)
