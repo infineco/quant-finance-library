@@ -117,13 +117,13 @@ namespace InFine.QuantFinance.ClosedForm.Tests
         {
             var p = new HestonParameters(0.04, 1.3, 0.04, 0.0, -0.5);
             foreach (double t in new[] { 0.1, 1.0, 5.0 })
-            foreach (double strike in new[] { 60.0, 90.0, 100.0, 110.0, 150.0 })
-            foreach (OptionType type in new[] { OptionType.Call, OptionType.Put })
-            {
-                double heston = Heston.Price(type, 100.0, strike, 0.95, t, p);
-                double black = Black76.Price(type, 100.0, strike, 0.95, t, 0.2);
-                Assert.True(Math.Abs(heston - black) < 1e-10, $"{type} T={t} K={strike}: {heston:R} vs {black:R}");
-            }
+                foreach (double strike in new[] { 60.0, 90.0, 100.0, 110.0, 150.0 })
+                    foreach (OptionType type in new[] { OptionType.Call, OptionType.Put })
+                    {
+                        double heston = Heston.Price(type, 100.0, strike, 0.95, t, p);
+                        double black = Black76.Price(type, 100.0, strike, 0.95, t, 0.2);
+                        Assert.True(Math.Abs(heston - black) < 1e-10, $"{type} T={t} K={strike}: {heston:R} vs {black:R}");
+                    }
         }
 
         [Fact]
