@@ -276,6 +276,52 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
   first-order weak error: refine the steps where the smile is steep (short maturities), or extrapolate two step sizes on
   the same Brownian path (see `Test_LocalVolatility` in the coherence tests, which reprices an SSVI surface this way).
 
+## Finite-difference PDE engines
+
+`InFine.QuantFinance.Pde` solves the Black-Scholes PDE in `x = ln S`,
+`V_t + a V_xx + (r - q - a) V_x - r V = 0` with `a = sigma(t, S)^2 / 2`, on a non-uniform grid, backwards from the payoff to
+`t = 0`. It depends on `ClosedForm` (option type, barrier kernels), `Market` (`IYieldCurve`) and `Numerics` (the tridiagonal
+solver and `Fdm1dMesher`).
+
+- **Per-step core: `FdmKernels`.** Public static methods on caller-owned arrays, no allocation, no exception, no LINQ:
+  `AssembleOperator` (three-point non-uniform stencils for the tridiagonal operator, free ends closed by zero gamma in `S`,
+  Dirichlet ends as zero rows), `ThetaStep` (one theta-scheme step, `(I - theta dt L) V_new = (I + (1 - theta) dt L) V_old`, solved
+  by `TridiagonalKernels.Solve`), `InterpolateCubic` (value, slope and curvature from the four nodes around a point),
+  `ApplyDividend` (the jump `V(t-, S) = V(t+, S (1 - y) - D)` by cubic interpolation), `ProjectExercise` and `ApplyKnockOut`.
+  Nothing there reads a delegate, a curve or a list, so a batched GPU version (one system per thread, with the offset and
+  stride of the tridiagonal kernels) can reuse the same arithmetic. The host code around them (`FdmSolver`, `TimeGrid`,
+  `FdmSetup`) builds the time levels, evaluates `sigma(t, S)` and the rates, and calls the kernels in the order of the
+  backward roll: step, discrete knock-out, dividends, exercise projection, Dirichlet values.
+- **Grid.** `PdeGrid.Create` places the nodes on `[ln S_min, ln S_max]`: with one concentration point it is exactly
+  `Fdm1dMesher.Concentrating` (Tavella-Randall, QuantLib's `Concentrating1dMesher`), with several (strike, spot, barrier) the nodes
+  equidistribute the sum of the densities that give each point's sinh map; the strike, the spot and the barrier are nodes. The
+  default bounds are `+-StandardDeviations` (5) standard deviations of `ln S_T` around the forward of the stock including the
+  dividends, widened so that the spot lies at least half a width inside each end; `MinSpot` / `MaxSpot` override them, and a
+  continuous barrier is the end of the grid on its side (`PdeOptions`).
+- **Scheme.** Theta scheme: Crank-Nicolson with two implicit half-steps (Rannacher) after the payoff and after every event
+  (dividend, monitoring date, exercise date) by default, `PdeScheme.ImplicitEuler` as an option. With the damping it is second
+  order in space and time on smooth data and Gamma is free of the Crank-Nicolson oscillations at the strike. The rates are
+  averaged over each step, `IRateFunction` being flat or the instantaneous forward of an `IYieldCurve`.
+- **Exercise.** American exercise is the projection `V = max(V, payoff)` after each step, as in QuantLib; it is first order in time
+  (the error of the default 100 steps is a few 1e-3 of the price), so the American price should be read with more steps or by
+  Richardson extrapolation. Bermudan exercise applies it on the exercise dates only.
+- **Barriers.** A continuous barrier is a Dirichlet end of the grid (rebate for a knock-out); a continuous knock-in is rolled
+  with the vanilla value at the barrier recorded on each level, so it holds with a local volatility. Discrete monitoring puts a node
+  on the barrier and knocks out the nodes beyond it on each date, the barrier node taking the average of its value and the
+  rebate (Pooley-Vetzal-Forsyth); a discrete knock-in is vanilla minus knock-out plus the discounted rebate. A dividend that
+  carries the stock through a continuous barrier counts as a hit.
+- **Dividends.** QuantLib 1.44's spot model: the quoted stock falls from `S` to `S (1 - y) - D` on the ex-date and the option pays
+  on the quoted stock; the volatility applies to that stock. The escrowed model is not implemented.
+- **Outputs.** `PdeResult`: price, delta and gamma at the spot (cubic interpolation of the nodal values in `ln S`), theta from the
+  PDE (`-(a S^2 V_SS + (r - q) S V_S - r V)` at the spot, zero in the exercise region), the whole `t = 0` solution (`Spots`, `Values`)
+  and `ValueAt(s)` for other spots.
+- **Local volatility.** `LocalVolatility` is a delegate `(t, S) -> sigma`, evaluated at the nodes on the time levels of the step,
+  which is the entry point for a Dupire surface; `LocalVolatilities.TimeDependent` is piecewise linear in time.
+
+The references used by the tests are the Black-Scholes and barrier closed forms, QuantLib 1.44 `FdBlackScholesVanillaEngine` (European
+with dividends, American and Bermudan, the American ones on the Richardson limit), and an exact-transition quadrature written for
+the tests (`DiscreteBarrierReference`), which prices discretely monitored knock-outs with dividends without a time discretisation.
+
 ## Portfolio risk: covariance estimation
 
 `InFine.QuantFinance.Risk` is host-side (apart from the full-revaluation kernels below) and works on a T x N matrix of returns (`double[,]`, rows = dates oldest first).

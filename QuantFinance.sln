@@ -93,6 +93,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "04-MonteCarloVaR", "samples
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "05-Backtest", "samples\05-Backtest\05-Backtest.csproj", "{0A100282-AED9-4DB5-9D19-6AA94DFB10BC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFine.QuantFinance.Pde", "InFine.QuantFinance.Pde\InFine.QuantFinance.Pde.csproj", "{FEA03B36-229B-4FE8-A0D9-6287DD8553C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFine.QuantFinance.Pde.Tests", "InFine.QuantFinance.Pde.Tests\InFine.QuantFinance.Pde.Tests.csproj", "{EA6DC4F0-178F-447F-AD07-788E875181A9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -262,6 +266,14 @@ Global
 		{0A100282-AED9-4DB5-9D19-6AA94DFB10BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0A100282-AED9-4DB5-9D19-6AA94DFB10BC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0A100282-AED9-4DB5-9D19-6AA94DFB10BC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FEA03B36-229B-4FE8-A0D9-6287DD8553C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FEA03B36-229B-4FE8-A0D9-6287DD8553C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FEA03B36-229B-4FE8-A0D9-6287DD8553C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FEA03B36-229B-4FE8-A0D9-6287DD8553C9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA6DC4F0-178F-447F-AD07-788E875181A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA6DC4F0-178F-447F-AD07-788E875181A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA6DC4F0-178F-447F-AD07-788E875181A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA6DC4F0-178F-447F-AD07-788E875181A9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C871063C-7597-4563-857C-0EF5CA2C11D1} = {05912F22-CA02-4561-BC47-BB52FF99DBCF}

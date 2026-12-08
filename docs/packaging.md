@@ -4,7 +4,7 @@ This document lists the NuGet packages, explains how versions are derived and de
 
 ## Packages
 
-Fourteen libraries are packed, all with the id `InFine.QuantFinance.<Name>`, the same version, target `net8.0` and are
+Fifteen libraries are packed, all with the id `InFine.QuantFinance.<Name>`, the same version, target `net8.0` and are
 MIT-licensed. Each one ships the assembly, its XML documentation, a README and an icon, and a `.snupkg` with symbols.
 Dependencies on the other packages are the project references; the `Hybridizer.Runtime.CUDAImports` column shows
 whether the package references it directly (the others get it transitively when they depend on one that does).
@@ -20,6 +20,7 @@ whether the package references it directly (the others get it transitively when 
 | `Payoffs` | Monte Carlo payoffs (vanillas, Asian, barrier, lookback, baskets, autocallables), pathwise and adjoint Greeks | `Models`, `Scheduling` | yes |
 | `LongstaffSchwartz` | Least-squares Monte Carlo for American options | `Models`, `Payoffs`, `Scheduling` | yes |
 | `Market` | Dates, calendars, day counters, schedules, curve instruments, yield curves | `Numerics` | no |
+| `Pde` | One-dimensional Black-Scholes finite-difference engines (European, American, Bermudan, barriers, discrete dividends, local volatility) and their allocation-free per-step kernels | `ClosedForm`, `Market`, `Numerics` | no |
 | `Volatility` | SVI / SSVI slices and surfaces, arbitrage checks, calibration | `ClosedForm`, `Market`, `Numerics` | via `ClosedForm` |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR by full revaluation, stress tests | `ClosedForm`, `Numerics`, `Random` | yes |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance optimisation, Black-Litterman | `Numerics`, `Risk` | via `Risk` |

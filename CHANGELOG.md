@@ -10,6 +10,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **One-dimensional finite-difference engines** (new package `InFine.QuantFinance.Pde`). `FdBlackScholesVanillaEngine`
+  prices European, American and Bermudan calls and puts; `FdBlackScholesBarrierEngine` prices the eight single-barrier
+  types with a rebate, with continuous or discrete monitoring. The PDE is solved in `ln S` on a non-uniform grid
+  concentrated on the strike, spot and barrier (`PdeGrid`, default bounds of +-5 standard deviations around the
+  forward, documented in `PdeOptions`), with the theta scheme: Crank-Nicolson with Rannacher damping restarted after every
+  event by default, implicit Euler as an option. The volatility is a delegate `sigma(t, S)` (`LocalVolatility`, ready for a
+  Dupire local volatility; `LocalVolatilities.Constant` / `TimeDependent`), rates and dividend yield are flat or read from
+  an `IYieldCurve` (`IRateFunction`, `FlatRate`, `CurveRate`), and discrete cash or proportional dividends follow
+  QuantLib 1.44's spot model (`Dividend`, `PdeMarket`). `PdeResult` returns the price, delta, gamma, theta and the whole
+  t = 0 solution (`ValueAt` for other spots). The per-step core is in `FdmKernels` (operator assembly, theta step, cubic
+  interpolation, dividend jump, exercise projection, discrete knock-out): static, allocation-free methods on caller-owned
+  arrays, for a batched GPU version later. Measured against the closed forms (European: order 2 in space and time;
+  continuous barriers with rebate: below 8e-4 on the default grid), QuantLib 1.44 `FdBlackScholesVanillaEngine` (American
+  and Bermudan within 1e-4 of the Richardson limit; dividends within 3e-4), an exact-transition quadrature for discrete
+  barriers and dividends, and Broadie-Glasserman-Kou as a sanity bound. The American price is first order in time (the
+  projection), which is documented.
+
 - **Tridiagonal solver and finite-difference grids** (`Numerics`), the building blocks of the PDE engines.
   `TridiagonalKernels.Solve` (Thomas algorithm) and `Multiply` are allocation-free kernel code on caller-owned arrays,
   with an offset and a stride so that many systems can be stored contiguously or interleaved (one per GPU thread);

@@ -15,6 +15,7 @@
             "InFine.QuantFinance.Payoffs/*.csproj",
             "InFine.QuantFinance.LongstaffSchwartz/*.csproj",
             "InFine.QuantFinance.Market/*.csproj",
+            "InFine.QuantFinance.Pde/*.csproj",
             "InFine.QuantFinance.Volatility/*.csproj",
             "InFine.QuantFinance.Risk/*.csproj",
             "InFine.QuantFinance.Portfolio/*.csproj",

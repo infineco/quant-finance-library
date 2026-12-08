@@ -29,6 +29,9 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
   dividend rho, vanna, volga), implied volatility, barrier, geometric Asian and lookback options, Heston by Fourier
   cosine with calibration. Algorithmic differentiation: forward-mode duals, pathwise Monte Carlo Greeks and hand-written
   adjoint (reverse-mode) Greeks (110 sensitivities for 1.36 valuations in the [benchmark](docs/architecture.md)).
+- **Finite differences.** One-dimensional Black-Scholes PDE engines on a concentrated non-uniform grid (Crank-Nicolson with
+  Rannacher start): European, American, Bermudan, barriers with rebate (continuous or discrete monitoring), discrete
+  dividends, local volatility `sigma(t, S)`; allocation-free per-step kernels.
 - **Volatility.** SVI and SSVI slices and surfaces, butterfly and calendar arbitrage checks, calibration of one expiry
   or of a whole surface that is arbitrage-free by construction (SSVI).
 - **Rates and curves.** Dates, holiday calendars (TARGET, NYSE, London), day counters, schedules, deposits, FRAs, swaps,
@@ -129,8 +132,8 @@ the function reference: [docs/excel.md](docs/excel.md).
 
 ## NuGet packages
 
-Fourteen libraries are packaged as `InFine.QuantFinance.<Name>` (`Arithmetic`, `Scheduling`, `Numerics`, `Random`,
-`ClosedForm`, `Models`, `Payoffs`, `LongstaffSchwartz`, `Market`, `Volatility`, `Risk`, `Portfolio`, `TimeSeries`,
+Fifteen libraries are packaged as `InFine.QuantFinance.<Name>` (`Arithmetic`, `Scheduling`, `Numerics`, `Random`,
+`ClosedForm`, `Models`, `Payoffs`, `LongstaffSchwartz`, `Market`, `Pde`, `Volatility`, `Risk`, `Portfolio`, `TimeSeries`,
 `Backtesting`), versioned from git tags and published on [nuget.org](https://www.nuget.org/packages?q=InFine.QuantFinance) (the
 `.nupkg` files are also attached to each [GitHub release](https://github.com/infineco/quant-finance-library/releases)):
 
@@ -157,6 +160,7 @@ solution.
 | `Payoffs` | Monte Carlo payoffs, pathwise and adjoint Greeks. |
 | `LongstaffSchwartz` | Least-squares Monte Carlo for American options. |
 | `Market` | Host-side dates, calendars, day counters, schedules, yield curves. |
+| `Pde` | Finite-difference Black-Scholes engines: European, American, Bermudan, barriers, discrete dividends, local volatility. |
 | `Volatility` | SVI / SSVI surfaces, arbitrage checks, calibration. |
 | `Risk` | Covariance estimators, VaR / ES, Monte Carlo VaR, stress tests. |
 | `Portfolio` | Risk parity, quadratic programming, mean-variance, Black-Litterman. |
