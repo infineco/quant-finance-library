@@ -86,12 +86,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `IborIborBasisSwapRateHelper` (spread on the bootstrapped base index) and `ql.IborLeg` legs priced on the two curves. The new
   `multicurve` area of `tools/QuantLibParity` compares all of this.
 - **QuantLib parity tool** (`tools/QuantLibParity`). A re-runnable comparison of the library with QuantLib 1.44 (closed
-  forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, numerics, risk statistics,
-  finite-difference grids and Dupire local volatility; the README lists the areas and their row counts): a C# harness computes the InFine values, Python
-  computes the QuantLib side, classifies every difference and exits non-zero on any unexplained gap or on an allowlist
-  entry that no longer matches. Documented conventions live in `allowlist.json` with their justification. The new
-  `QuantLib parity` workflow runs it manually, nightly and on pull requests that touch the compared projects. It is not
-  part of `QuantFinance.sln` and is not shipped.
+  forms, models, market, overnight coupons, OIS swaps, multi-curve bootstrap, rates volatility quotes, numerics, risk
+  statistics, finite-difference grids and Dupire local volatility; the README lists the areas and their row counts): a
+  C# harness computes the InFine values, Python
+- **Bachelier (normal) model and normal implied volatility** (`ClosedForm`). `BachelierKernels` (allocation-free, with
+  `PriceAt` / `PriceArray`, `GreeksAt` / `GreeksArray` and `ImpliedVolatilityAt` / `ImpliedVolatilityArray` `[EntryPoint]`
+  loops for the GPU) and the validating host API `Bachelier.Price` / `Greeks` price calls and puts on a forward that may be
+  zero or negative, with delta, gamma, vega, theta, rho, vanna, volga and dual delta. The price is the intrinsic value plus
+  `|F - K| (-phiTilde(x))` with an accurate `phiTilde`, so it keeps full relative accuracy far out of the money, where the
+  textbook formula (and QuantLib's `bachelierBlackFormula`) loses digits. `ImpliedVolatility.Bachelier` inverts it with
+  Jäckel's "Implied Normal Volatility" (rational initial guess and one Householder step): a few ulps of relative error for
+  any price that carries information on the volatility, intrinsic and zero-time-value prices handled explicitly (0 or NaN).
+- **Shifted (displaced) Black-76** (`ClosedForm`). `ShiftedBlack76.Price` / `Greeks`, `ImpliedVolatility.ShiftedBlack76` and
+  the kernels `ShiftedBlack76Kernels` (price and implied volatility, with `[EntryPoint]` array loops) price and invert
+  Black-76 on `F + shift` and `K + shift`, which must both be positive, so a lognormal quote can describe zero or slightly
+  negative rates.
+- **Quote type for Hull-White calibration targets** (`ClosedForm`). `VolatilityQuote` (`Lognormal`, `ShiftedLognormal(vol,
+  shift)`, `Normal`) and the new `HullWhiteCalibrationTarget.Swaption` / `Cap` overloads taking it compute the market price of
+  the target with Black-76, shifted Black-76 or Bachelier. The overloads taking a Black volatility are unchanged. The market
+  prices match QuantLib 1.44's `SwaptionHelper` / `CapHelper` with `ql.Normal` / `ql.ShiftedLognormal`, and a calibration to a
+  normal-volatility swaption grid reaches the same `(a, sigma)` as `ql.JamshidianSwaptionEngine` with `ql.LevenbergMarquardt`.
 - **Overnight indexed swaps and the OIS curve** (`Market`). `OisSwap` is a fixed leg against the compounded overnight leg of an
   `OvernightIndex` (€STR, SOFR), annual by default, paid `PaymentLagDays` business days after each period end, with notional,
   payer or receiver direction, an optional overnight spread and the ISDA 2021 lookback, lockout and observation shift. Built by

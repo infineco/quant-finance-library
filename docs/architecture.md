@@ -124,6 +124,16 @@ Compilation happens on the host, once per pricing:
   `F = S exp((r - q) T)`; its Greeks follow from the Black-76 ones by the chain rule, and it adds dividend rho.
 - `BlackScholes` and `Black76`: host API taking an `OptionType`, validating arguments and returning an
   `OptionGreeks` struct (conventions for theta, rho and the others are documented on that type).
+- `BachelierKernels` and `Bachelier`: the normal model `dF = sigma dW` on a forward that may be zero or negative. The price is
+  the intrinsic value plus `|F - K| (-phiTilde(x))`, `x = -|F - K| / (sigma sqrt(T))` and `phiTilde(x) = Phi(x) + phi(x) / x`
+  (Mills-ratio continued fraction beyond `x = -4`), accurate in the far wings; Greeks follow the Black-76 layout (`Greeks`,
+  `GreeksAt`, `GreeksArray`). The implied volatility (`ImpliedVolatility.Bachelier`, `BachelierKernels.ImpliedVolatility`) is
+  Jäckel's normal implied volatility: a rational guess for the root of `phiTilde(x) = -timeValue / |F - K|` and one Householder
+  step, a few ulps from the far wing to the money.
+- `ShiftedBlack76Kernels` and `ShiftedBlack76`: Black-76 on `F + shift` and `K + shift` (both positive), with price, Greeks
+  (those of Black-76 on the shifted inputs) and implied volatility.
+- `VolatilityQuote` (`Lognormal`, `ShiftedLognormal(vol, shift)`, `Normal`) gives a volatility the model it is quoted in; the
+  Hull-White calibration targets use it to compute their market price (below).
 
 The kernels take the option sign as an `int` (+1 call, -1 put), allocate nothing and never throw. Degenerate inputs
 (`T = 0`, `sigma = 0`) give the intrinsic value of the forward instead of NaN. `PriceAt` / `GreeksAt` evaluate one
@@ -492,7 +502,8 @@ the prices nor the simulation differentiate the forward curve (`theta` is only r
   caplets/floorlets as bond puts/calls, and coupon-bond options and swaptions by Jamshidian's decomposition, the critical state
   found by a bracketed Brent iteration on the monotone bond price. `HullWhite` is the validating host API on a curve given as
   `P(0, t)` and `f(0, t)` functions (an `IYieldCurve`'s methods, or a `CompiledDiscountCurve`), with caps/floors on period
-  arrays; `HullWhiteCalibrator` fits `(a, sigma)` or `sigma` alone to swaption or cap prices (Black-quoted targets available)
+  arrays; `HullWhiteCalibrator` fits `(a, sigma)` or `sigma` alone to swaption or cap prices (targets quoted by a Black volatility or by a
+  `VolatilityQuote`: lognormal, shifted lognormal or normal)
   with `Numerics.LevenbergMarquardt` on relative price errors.
 - Monte Carlo (`Models`): `CompiledHullWhite` reduces the model on a grid (starting at 0) to flat arrays. `(x(t_{k+1}),
   int_{t_k}^{t_{k+1}} x ds)` given `x(t_k)` is Gaussian with known means, variances and covariance `sigma^2 B(dt)^2 / 2`, so each step

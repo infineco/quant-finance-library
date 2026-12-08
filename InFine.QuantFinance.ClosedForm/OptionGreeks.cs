@@ -1,7 +1,8 @@
 namespace InFine.QuantFinance.ClosedForm
 {
     /// <summary>
-    /// Price and analytic sensitivities of a European option under Black-Scholes-Merton or Black-76.
+    /// Price and analytic sensitivities of a European option under Black-Scholes-Merton, Black-76, shifted Black-76 or
+    /// Bachelier (for which <see cref="Vega"/> is the sensitivity to the normal volatility).
     /// All derivatives are raw partial derivatives of the price (no scaling per percent or per day).
     /// </summary>
     /// <remarks>

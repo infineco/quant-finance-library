@@ -34,11 +34,9 @@ a `--dotnet` wrapper that runs the harness DLL in an x64 container (the build st
 
 ## What it covers
 
-1336 comparisons in nine areas. 680 come from the original one-off study, which had 679 (the extra row is the third
-Act/Act ICMA coupon schedule below, which that study checked by hand but did not record); the 4 US calendar rows and the
-365 `overnight` rows were added with the overnight index, the 67 `ois` rows with the OIS swap, `mesher` and
-`localvol` (73 rows) with the finite-difference grids and the Dupire local volatility, and the 147 `multicurve` rows with the
-multi-curve bootstrap.
+The areas and their row counts are listed below (`run.py` prints the total). The first four areas reproduce the
+original one-off study (679 rows; the extra `market` row is the third Act/Act ICMA coupon schedule, which that study
+checked by hand but did not record); the others were added with the features they cover.
 
 | Area | Compared with QuantLib | Rows |
 |---|---|---:|
@@ -51,6 +49,7 @@ multi-curve bootstrap.
 | `misc` | Sobol (Joe-Kuo D6), Brownian bridge, Cholesky/eigen/nearest correlation, interpolation, BFGS/LM, raw SVI and calibration, Student-t/chi-squared/ln Gamma, historical and Gaussian VaR/ES, sample covariance | 80 |
 | `mesher` | `Fdm1dMesher.Uniform` / `Concentrating` vs `Uniform1dMesher` / `Concentrating1dMesher`, node by node: the unit-test configurations plus 30 seeded random ones (sizes 3-300, concentration point inside or on an end, requirePoint true/false); one row per configuration (worst node) | 39 |
 | `localvol` | Dupire local volatility on SSVI: 9 points vs `ql.LocalVolSurface` over a bicubic `ql.BlackVarianceSurface` (QuantLib differentiates its own interpolation, observed 5.1e-6 relative: `close`, not an independent closed form), and 25 points vs an independent mpmath Dupire in call-price form (finite differences of Black prices from the exact SSVI formula, `identical`) | 34 |
+| `ratesvol` | Bachelier (normal) model vs `bachelierBlackFormula` (120 seeded calls/puts, forwards and strikes of both signs, moneyness -5.5 to +4 standard deviations, with a 60-digit mpmath arbiter: QuantLib loses up to 3e-8 in the far wing, InFine is exact there), delta vs `bachelierBlackFormulaAssetItmProbability`, vega and gamma vs finite differences of QuantLib's price, normal implied volatility vs `bachelierBlackFormulaImpliedVol` and round trips; shifted Black-76 (80 cases, shifts 0-5%, negative forwards) vs `blackFormula(displacement)`, `blackFormulaImpliedStdDev` and finite-difference Greeks; Hull-White target market prices per quote type (normal, shifted lognormal, lognormal) of 14 swaptions and 10 caps on flat curves at +3% and -0.5% vs `SwaptionHelper` / `CapHelper.marketValue`; Hull-White calibration to six normal-vol swaptions vs `JamshidianSwaptionEngine` + `LevenbergMarquardt` | 1200 |
 
 Out of scope on purpose: GARCH, Portfolio and Backtesting (no QuantLib equivalent in the Python binding), GPU kernels
 (their equivalence with the CPU path is tested by the test suite), and anything QuantLib has but InFine has not.

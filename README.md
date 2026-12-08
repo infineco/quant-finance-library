@@ -155,7 +155,7 @@ solution.
 | `Scheduling` | Executors (sequential, single- and multi-block parallel), `alignedindex`, reductions. |
 | `Numerics` | Allocation-free interpolation, curve and tridiagonal-solver kernels, finite-difference grids, Levenberg-Marquardt, BFGS, Cholesky, eigen-decomposition, nearest correlation matrix. |
 | `Random` | MRG32K3A, Philox, scrambled Sobol, Brownian bridge, MKL and cuRAND wrappers. |
-| `ClosedForm` | Black-Scholes-Merton, Black-76, implied volatility, Heston, Hull-White, barrier / Asian / lookback, multi-asset references. |
+| `ClosedForm` | Black-Scholes-Merton, Black-76 (shifted too), Bachelier (normal), implied volatility, Heston, Hull-White, barrier / Asian / lookback, multi-asset references. |
 | `Models` | Kernel concepts and diffusions (Black-Scholes-Merton, Heston, correlated log-normal, Hull-White) with their adjoints. |
 | `Payoffs` | Monte Carlo payoffs, pathwise and adjoint Greeks. |
 | `LongstaffSchwartz` | Least-squares Monte Carlo for American options. |
