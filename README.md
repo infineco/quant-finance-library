@@ -55,7 +55,8 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
 
 - **QuantLib cross-check.** [`tools/QuantLibParity`](tools/QuantLibParity/README.md) re-runs the library against QuantLib 1.44
   (curves, swaps, Hull-White, Black / Bachelier, Heston, PDE engines, local volatility) and fails on any unexplained
-  difference; it is not part of the solution or of the packages.
+  difference; it is not part of the solution or of the packages. [`docs/quantlib-comparison.md`](docs/quantlib-comparison.md)
+  maps the features of both libraries domain by domain.
 
 Details by area: [docs/architecture.md](docs/architecture.md). What each release adds: [CHANGELOG.md](CHANGELOG.md).
 

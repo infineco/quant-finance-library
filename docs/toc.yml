@@ -8,6 +8,8 @@
   href: excel.md
 - name: Packaging
   href: packaging.md
+- name: Comparison with QuantLib
+  href: quantlib-comparison.md
 - name: Verification
   items:
     - name: Linux and CUDA
