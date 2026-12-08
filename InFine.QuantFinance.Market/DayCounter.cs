@@ -45,7 +45,8 @@ namespace InFine.QuantFinance.Market
 
         /// <summary>
         /// Actual/Actual AFB (Euro, FBF): the whole years counted back from the end date, plus the remaining days over
-        /// 366 if 29 February lies in the remaining period [start, end) and over 365 otherwise.
+        /// 366 if 29 February lies in the remaining period [start, end) and over 365 otherwise. Counting back from 28 February
+        /// lands on 29 February in a leap year (ISDA memo rule, as in QuantLib).
         /// </summary>
         public static readonly IDayCounter ActualActualAfb = new ActualActualAfbCounter();
 
@@ -169,8 +170,8 @@ namespace InFine.QuantFinance.Market
             protected override double YearFractionCore(DateOnly start, DateOnly end, in DayCountContext context)
             {
                 var wholeYears = 0;
-                while (end.AddYears(-(wholeYears + 1)) >= start) wholeYears++;
-                var remainderEnd = end.AddYears(-wholeYears);
+                while (YearsBack(end, wholeYears + 1) >= start) wholeYears++;
+                var remainderEnd = YearsBack(end, wholeYears);
                 var containsLeapDay = false;
                 for (var year = start.Year; year <= remainderEnd.Year; year++)
                 {
@@ -179,6 +180,15 @@ namespace InFine.QuantFinance.Market
                     if (start <= leapDay && leapDay < remainderEnd) containsLeapDay = true;
                 }
                 return wholeYears + ActualDays(start, remainderEnd) / (containsLeapDay ? 366.0 : 365.0);
+            }
+
+            // The date whole years before the end date. ISDA memo rule (also QuantLib's): counting back from 28 February lands
+            // on 29 February in a leap year, so 29 Feb 2024 -> 28 Feb 2025 is exactly one year.
+            private static DateOnly YearsBack(DateOnly end, int years)
+            {
+                if (years == 0) return end;
+                var date = end.AddYears(-years);
+                return date.Month == 2 && date.Day == 28 && DateTime.IsLeapYear(date.Year) ? date.AddDays(1) : date;
             }
         }
 

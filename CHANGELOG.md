@@ -18,6 +18,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   interior period as regular, including the one between a Backward first date (or a Forward next-to-last date) and the
   grid, so under Actual/Actual ICMA such a stub accrued a whole period: a 3-month stub on a semiannual bond paid 2.0
   instead of 1.0 per 100. That period is now a stub, measured against the notional period on the grid side.
+- **Actual/Actual AFB ending on 28 February** (`Market`). Counting whole years back from 28 February did not land on
+  29 February in a leap year (ISDA memo rule): 1 Mar 2023 -> 28 Feb 2025 gave 1.99726 instead of 2. Found by comparing
+  with QuantLib 1.44, which now agrees on every tested date pair.
 - **Accrued interest of a coupon paid before the end of its period** (`Market`). With a payment date rolled back
   (Preceding, or ModifiedFollowing at a month end), `FixedRateBond.AccruedInterest` still accrued a coupon already paid
   to the seller, which made the clean price one coupon too low on those days. It is now minus the days to the end of the
