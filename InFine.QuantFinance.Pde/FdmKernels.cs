@@ -61,43 +61,82 @@ namespace InFine.QuantFinance.Pde
             double dividendYield, int n, bool dirichletLower, bool dirichletUpper,
             double[] lower, double[] diagonal, double[] upper)
         {
+            AssembleOperatorStrided(s, dplus, dminus, sigma, 0, 1, rate, dividendYield, n, dirichletLower, dirichletUpper,
+                lower, diagonal, upper, 0, 1);
+        }
+
+        /// <summary>
+        /// <see cref="AssembleOperator"/> on arrays that hold node <c>i</c> at <c>offset + i * stride</c>, so that a batch of
+        /// grids can be stored interleaved (grid <c>g</c> of <c>G</c> at <c>offset = g</c>, <c>stride = G</c>), the layout in
+        /// which thread <c>g</c> of a GPU kernel reads and writes coalesced (see <see cref="TridiagonalKernels"/>). The
+        /// arithmetic is that of <see cref="AssembleOperator"/>, which calls this method with offset 0 and stride 1.
+        /// </summary>
+        /// <param name="s">Spot at the nodes, at <c>offset + i * stride</c>.</param>
+        /// <param name="dplus">Spacing to the next node, same layout as <paramref name="s"/>.</param>
+        /// <param name="dminus">Spacing to the previous node, same layout as <paramref name="s"/>.</param>
+        /// <param name="sigma">Volatility at the nodes, at <c>sigmaOffset + i * sigmaStride</c>: its own layout, so that
+        /// a stride of 0 broadcasts one entry (a constant volatility held in a per-grid array) to every node.</param>
+        /// <param name="sigmaOffset">Index of the volatility of node 0.</param>
+        /// <param name="sigmaStride">Distance between the volatilities of consecutive nodes, 0 or more.</param>
+        /// <param name="rate">Short rate of the step.</param>
+        /// <param name="dividendYield">Continuous dividend yield of the step.</param>
+        /// <param name="n">Number of nodes, at least 3.</param>
+        /// <param name="dirichletLower">The first node is a Dirichlet boundary: its row is left zero.</param>
+        /// <param name="dirichletUpper">The last node is a Dirichlet boundary: its row is left zero.</param>
+        /// <param name="lower">Receives the sub-diagonal, at <c>offset + i * stride</c>.</param>
+        /// <param name="diagonal">Receives the diagonal, same layout.</param>
+        /// <param name="upper">Receives the super-diagonal, same layout.</param>
+        /// <param name="offset">Index of node 0 in <paramref name="s"/>, <paramref name="dplus"/>, <paramref name="dminus"/>,
+        /// <paramref name="lower"/>, <paramref name="diagonal"/> and <paramref name="upper"/>.</param>
+        /// <param name="stride">Distance between consecutive nodes in those arrays, at least 1.</param>
+        public static void AssembleOperatorStrided(double[] s, double[] dplus, double[] dminus,
+            double[] sigma, int sigmaOffset, int sigmaStride, double rate,
+            double dividendYield, int n, bool dirichletLower, bool dirichletUpper,
+            double[] lower, double[] diagonal, double[] upper, int offset, int stride)
+        {
             var carry = rate - dividendYield;
+            var k = offset;
+            var ks = sigmaOffset;
             for (var i = 1; i < n - 1; i++)
             {
-                var hm = dminus[i];
-                var hp = dplus[i];
-                var a = 0.5 * sigma[i] * sigma[i];
+                k += stride;
+                ks += sigmaStride;
+                var hm = dminus[k];
+                var hp = dplus[k];
+                var a = 0.5 * sigma[ks] * sigma[ks];
                 var mu = carry - a;
                 var span = hm + hp;
-                lower[i] = (2.0 * a - mu * hp) / (hm * span);
-                upper[i] = (2.0 * a + mu * hm) / (hp * span);
-                diagonal[i] = (-2.0 * a + mu * (hp - hm)) / (hm * hp) - rate;
+                lower[k] = (2.0 * a - mu * hp) / (hm * span);
+                upper[k] = (2.0 * a + mu * hm) / (hp * span);
+                diagonal[k] = (-2.0 * a + mu * (hp - hm)) / (hm * hp) - rate;
             }
 
-            lower[0] = 0.0;
+            var first = offset;
+            lower[first] = 0.0;
             if (dirichletLower)
             {
-                diagonal[0] = 0.0;
-                upper[0] = 0.0;
+                diagonal[first] = 0.0;
+                upper[first] = 0.0;
             }
             else
             {
-                var c = carry * s[0] / (s[1] - s[0]);
-                diagonal[0] = -c - rate;
-                upper[0] = c;
+                var c = carry * s[first] / (s[first + stride] - s[first]);
+                diagonal[first] = -c - rate;
+                upper[first] = c;
             }
 
-            upper[n - 1] = 0.0;
+            var last = offset + (n - 1) * stride;
+            upper[last] = 0.0;
             if (dirichletUpper)
             {
-                lower[n - 1] = 0.0;
-                diagonal[n - 1] = 0.0;
+                lower[last] = 0.0;
+                diagonal[last] = 0.0;
             }
             else
             {
-                var c = carry * s[n - 1] / (s[n - 1] - s[n - 2]);
-                lower[n - 1] = -c;
-                diagonal[n - 1] = c - rate;
+                var c = carry * s[last] / (s[last] - s[last - stride]);
+                lower[last] = -c;
+                diagonal[last] = c - rate;
             }
         }
 
@@ -130,39 +169,88 @@ namespace InFine.QuantFinance.Pde
             double[] values, double[] rhs, double[] scratch, int n,
             bool dirichletLower, double valueLower, bool dirichletUpper, double valueUpper)
         {
+            return ThetaStepStrided(dt, theta, lowerExplicit, diagonalExplicit, upperExplicit,
+                lowerImplicit, diagonalImplicit, upperImplicit, values, rhs, scratch, n,
+                dirichletLower, valueLower, dirichletUpper, valueUpper, 0, 1);
+        }
+
+        /// <summary>
+        /// <see cref="ThetaStep"/> on arrays that hold node <c>i</c> at <c>offset + i * stride</c> (the interleaved layout of
+        /// a batch, see <see cref="AssembleOperatorStrided"/>). The arithmetic is that of <see cref="ThetaStep"/>, which calls
+        /// this method with offset 0 and stride 1. All ten arrays share <paramref name="offset"/> and <paramref name="stride"/>;
+        /// the other arguments are those of <see cref="ThetaStep"/>.
+        /// </summary>
+        /// <param name="dt">Time step, positive.</param>
+        /// <param name="theta">Weight of the implicit operator, 0.5 to 1.</param>
+        /// <param name="lowerExplicit">Operator at the later time; unused when <paramref name="theta"/> is 1.</param>
+        /// <param name="diagonalExplicit">Diagonal of that operator.</param>
+        /// <param name="upperExplicit">Super-diagonal of that operator.</param>
+        /// <param name="lowerImplicit">Operator at the earlier time; overwritten by <c>I - theta dt L</c>.</param>
+        /// <param name="diagonalImplicit">Diagonal of that operator; overwritten.</param>
+        /// <param name="upperImplicit">Super-diagonal of that operator; overwritten.</param>
+        /// <param name="values">On entry the values at the later time, on exit those at the earlier one.</param>
+        /// <param name="rhs">Work array.</param>
+        /// <param name="scratch">Work array.</param>
+        /// <param name="n">Number of nodes, at least 3.</param>
+        /// <param name="dirichletLower">The first node takes the value <paramref name="valueLower"/>.</param>
+        /// <param name="valueLower">Boundary value at the earlier time.</param>
+        /// <param name="dirichletUpper">The last node takes the value <paramref name="valueUpper"/>.</param>
+        /// <param name="valueUpper">Boundary value at the earlier time.</param>
+        /// <param name="offset">Index of node 0 in every array.</param>
+        /// <param name="stride">Distance between consecutive nodes in every array, at least 1.</param>
+        /// <returns>0 on success, otherwise the 1-based row of a zero pivot (<see cref="TridiagonalKernels.Solve"/>).</returns>
+        public static int ThetaStepStrided(double dt, double theta,
+            double[] lowerExplicit, double[] diagonalExplicit, double[] upperExplicit,
+            double[] lowerImplicit, double[] diagonalImplicit, double[] upperImplicit,
+            double[] values, double[] rhs, double[] scratch, int n,
+            bool dirichletLower, double valueLower, bool dirichletUpper, double valueUpper, int offset, int stride)
+        {
             var explicitWeight = (1.0 - theta) * dt;
             if (explicitWeight > 0.0)
             {
-                TridiagonalKernels.Multiply(lowerExplicit, diagonalExplicit, upperExplicit, values, rhs, n, 0, 1);
-                for (var i = 0; i < n; i++) rhs[i] = values[i] + explicitWeight * rhs[i];
+                TridiagonalKernels.Multiply(lowerExplicit, diagonalExplicit, upperExplicit, values, rhs, n, offset, stride);
+                var k = offset;
+                for (var i = 0; i < n; i++)
+                {
+                    rhs[k] = values[k] + explicitWeight * rhs[k];
+                    k += stride;
+                }
             }
             else
             {
-                for (var i = 0; i < n; i++) rhs[i] = values[i];
+                var k = offset;
+                for (var i = 0; i < n; i++)
+                {
+                    rhs[k] = values[k];
+                    k += stride;
+                }
             }
 
             var w = theta * dt;
+            var m = offset;
             for (var i = 0; i < n; i++)
             {
-                lowerImplicit[i] = -w * lowerImplicit[i];
-                diagonalImplicit[i] = 1.0 - w * diagonalImplicit[i];
-                upperImplicit[i] = -w * upperImplicit[i];
+                lowerImplicit[m] = -w * lowerImplicit[m];
+                diagonalImplicit[m] = 1.0 - w * diagonalImplicit[m];
+                upperImplicit[m] = -w * upperImplicit[m];
+                m += stride;
             }
 
+            var last = offset + (n - 1) * stride;
             if (dirichletLower)
             {
-                diagonalImplicit[0] = 1.0;
-                upperImplicit[0] = 0.0;
-                rhs[0] = valueLower;
+                diagonalImplicit[offset] = 1.0;
+                upperImplicit[offset] = 0.0;
+                rhs[offset] = valueLower;
             }
             if (dirichletUpper)
             {
-                diagonalImplicit[n - 1] = 1.0;
-                lowerImplicit[n - 1] = 0.0;
-                rhs[n - 1] = valueUpper;
+                diagonalImplicit[last] = 1.0;
+                lowerImplicit[last] = 0.0;
+                rhs[last] = valueUpper;
             }
 
-            return TridiagonalKernels.Solve(lowerImplicit, diagonalImplicit, upperImplicit, rhs, values, scratch, n, 0, 1);
+            return TridiagonalKernels.Solve(lowerImplicit, diagonalImplicit, upperImplicit, rhs, values, scratch, n, offset, stride);
         }
 
         /// <summary>
@@ -183,24 +271,45 @@ namespace InFine.QuantFinance.Pde
         public static void InterpolateCubic(double[] x, double[] v, int n, double xq,
             out double value, out double slope, out double curvature)
         {
+            InterpolateCubicStrided(x, v, n, 0, 1, xq, out value, out slope, out curvature);
+        }
+
+        /// <summary>
+        /// <see cref="InterpolateCubic"/> on a grid stored at <c>offset + i * stride</c> in both <paramref name="x"/> and
+        /// <paramref name="v"/> (the interleaved layout of a batch). The arithmetic is that of <see cref="InterpolateCubic"/>,
+        /// which calls this method with offset 0 and stride 1.
+        /// </summary>
+        /// <param name="x">Strictly increasing nodes at <c>offset + i * stride</c>, at least 4.</param>
+        /// <param name="v">Values at the nodes, same layout.</param>
+        /// <param name="n">Number of nodes, at least 4.</param>
+        /// <param name="offset">Index of node 0 in both arrays.</param>
+        /// <param name="stride">Distance between consecutive nodes in both arrays, at least 1.</param>
+        /// <param name="xq">Evaluation point.</param>
+        /// <param name="value">The interpolated value.</param>
+        /// <param name="slope">The first derivative with respect to <c>x</c>.</param>
+        /// <param name="curvature">The second derivative with respect to <c>x</c>.</param>
+        public static void InterpolateCubicStrided(double[] x, double[] v, int n, int offset, int stride, double xq,
+            out double value, out double slope, out double curvature)
+        {
             var lo = 0;
             var hi = n - 1;
             while (hi - lo > 1)
             {
                 var mid = (lo + hi) >> 1;
-                if (x[mid] <= xq) lo = mid;
+                if (x[offset + mid * stride] <= xq) lo = mid;
                 else hi = mid;
             }
             var start = lo - 1;
             if (start < 0) start = 0;
             if (start > n - 4) start = n - 4;
+            var origin = offset + start * stride;
 
             value = 0.0;
             slope = 0.0;
             curvature = 0.0;
             for (var j = 0; j < 4; j++)
             {
-                var xj = x[start + j];
+                var xj = x[origin + j * stride];
                 var denominator = 1.0;
                 var numerator = 1.0;
                 var d1 = 0.0;
@@ -208,13 +317,13 @@ namespace InFine.QuantFinance.Pde
                 for (var m = 0; m < 4; m++)
                 {
                     if (m == j) continue;
-                    denominator *= xj - x[start + m];
-                    var f = xq - x[start + m];
+                    denominator *= xj - x[origin + m * stride];
+                    var f = xq - x[origin + m * stride];
                     d2 = d2 * f + 2.0 * d1;
                     d1 = d1 * f + numerator;
                     numerator *= f;
                 }
-                var weight = v[start + j] / denominator;
+                var weight = v[origin + j * stride] / denominator;
                 value += weight * numerator;
                 slope += weight * d1;
                 curvature += weight * d2;

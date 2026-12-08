@@ -64,7 +64,7 @@ dotnet tool install -g Hybridizer --version 7.6.3
 dotnet build InFine.QuantFinance.Cuda/InFine.QuantFinance.Cuda.csproj -c Release -p:HybridizeCuda=true
 ```
 
-This hybridizes the ten kernel assemblies, compiles the generated sources with nvcc, and produces the satellite
+This hybridizes the eleven kernel assemblies, compiles the generated sources with nvcc, and produces the satellite
 (2.3 MB). Measured on Windows: about 58 s of generation and nvrtc JIT, then 17 s of nvcc. Without the property the
 project only compiles, so the solution builds anywhere (CI included) without Hybridizer, CUDA or a GPU.
 

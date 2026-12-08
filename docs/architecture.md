@@ -313,8 +313,9 @@ delegate).
   Dirichlet ends as zero rows), `ThetaStep` (one theta-scheme step, `(I - theta dt L) V_new = (I + (1 - theta) dt L) V_old`, solved
   by `TridiagonalKernels.Solve`), `InterpolateCubic` (value, slope and curvature from the four nodes around a point),
   `ApplyDividend` (the jump `V(t-, S) = V(t+, S (1 - y) - D)` by cubic interpolation), `ProjectExercise` and `ApplyKnockOut`.
-  Nothing there reads a delegate, a curve or a list, so a batched GPU version (one system per thread, with the offset and
-  stride of the tridiagonal kernels) can reuse the same arithmetic. The host code around them (`FdmSolver`, `TimeGrid`,
+  Nothing there reads a delegate, a curve or a list, so the batched GPU pricer below reuses the same arithmetic through the
+  offset/stride variants `AssembleOperatorStrided`, `ThetaStepStrided` and `InterpolateCubicStrided` (the methods above call them
+  with offset 0 and stride 1). The host code around them (`FdmSolver`, `TimeGrid`,
   `FdmSetup`) builds the time levels, evaluates `sigma(t, S)` and the rates, and calls the kernels in the order of the
   backward roll: step, discrete knock-out, dividends, exercise projection, Dirichlet values.
 - **Grid.** `PdeGrid.Create` places the nodes on `[ln S_min, ln S_max]`: with one concentration point it is exactly
@@ -374,6 +375,25 @@ delegate).
   (3e-4 at 100 steps x 400 x 100 nodes, 8e-5 at 200 x 800 x 200, the spot error being that of the 1D engine); order about 1 when it
   is violated (1e-3 to 2e-3 at 100 x 400 x 100 for a Feller ratio 0.3 to 0.5), and about 1e-2 for a ratio of 0.08 (QuantLib's
   engine is as far off there), because the solution is not smooth at `v = 0` and the boundary row is first order.
+
+- **Batched PDE on the GPU: `FdBlackScholesBatch` and `FdBlackScholesBatchKernels`.** Many European and American vanillas, each with
+  its own spot, strike, maturity, volatility, rate, dividend yield and type, priced by the scheme of
+  `FdBlackScholesVanillaEngine` (constant coefficients per option; no local volatility, discrete dividends or Bermudan
+  exercise). One option is one CUDA thread: the thread runs the whole backward roll (the operator assembled once, then per
+  step a copy into the implicit arrays, `ThetaStepStrided`, the American projection) and reads price, delta and gamma at the
+  spot with `InterpolateCubicStrided`; the Thomas algorithm is sequential in the node index, so the parallelism is across
+  options, not inside a system. *Layout:* the grid (`x`, `s`, `dplus`, `dminus`) and ten work arrays hold node `i` of option `j`
+  at `j + i * optionCount` (the offset and stride of `TridiagonalKernels`), so the threads of a warp touch neighbouring words at
+  every access; 14 arrays of `nodeCount * optionCount` doubles, about 22 KB per option at 200 nodes, and `HybRunner` copies them
+  both ways on each call (split a very large book into several batches). *Grid:* computed on the host per option with the
+  engine's code (`PdeGrid.Create` bisects, allocates and calls `Math.Asinh`), so the kernel and the engine solve the same
+  discrete problem. *Time levels:* regenerated in the kernel with the expressions of `TimeGrid.Create` (Rannacher half-steps
+  included). *Host and device:* `RunOnHost` runs `FdBlackScholesBatchKernels.PriceOption` as plain C# on a contiguous copy of each
+  grid (offset 0, stride 1; it matches the interleaved run bit for bit); `RunOnDevice` launches the entry point `Price` through a
+  `HybRunner` wrapper. A singular system yields NaN and a non-zero `Status` instead of an exception. On the host the batch agrees
+  with the engine to 6.4e-14 on prices of up to 80 (the engine reassembles the operator at every step with the rate
+  `(r dt) / dt`, which can differ from `r` in the last bit), so the validation chain is engine (QuantLib parity, closed forms)
+  to batch on the host to batch on the device. Europeans also match the Black-Scholes closed form within the engine's error.
 
 The references used by the tests are the Black-Scholes and barrier closed forms, QuantLib 1.44 `FdBlackScholesVanillaEngine` (European
 with dividends, American and Bermudan, the American ones on the Richardson limit), and an exact-transition quadrature written for

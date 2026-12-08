@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Batched Black-Scholes PDE on the GPU, one option per thread** (`Pde`). `FdBlackScholesBatch.Create(spot, strike, maturity,
+  volatility, rate, dividendYield, type, american, options)` prices many European and American vanillas at once with the scheme
+  of `FdBlackScholesVanillaEngine` (Crank-Nicolson with Rannacher damping steps in `ln S` on the engine's concentrated grid,
+  American projection after every step, price, delta and gamma read at the spot): `RunOnHost(maxDegreeOfParallelism)` runs the
+  kernel core as plain C# (no Hybridizer, so also on arm64), `RunOnDevice(runner.Wrap(new FdBlackScholesBatchKernels()))`
+  launches the `[EntryPoint]` `FdBlackScholesBatchKernels.Price`, where thread `j` solves option `j`. The grids are built on the
+  host (same code as the engine, so both solve the same discrete problem) and passed with ten work arrays in an interleaved
+  layout (node `i` of option `j` at `j + i * optionCount`, which coalesces the memory accesses of a warp; about 22 KB of device
+  memory per option at 200 nodes). The kernel reuses the arithmetic of `FdmKernels`, which gains the offset/stride variants
+  `AssembleOperatorStrided`, `ThetaStepStrided` and `InterpolateCubicStrided` (the existing methods call them with offset 0 and
+  stride 1, results unchanged), and `TridiagonalKernels.Solve`. `Pde` now references the Hybridizer runtime and is hybridized
+  by `InFine.QuantFinance.Cuda`. On the host the batch reproduces the engine to 6.4e-14 on prices of up to 80 (delta 2.5e-14,
+  gamma 1.0e-13) and the Black-Scholes closed form within the engine's own error; the GPU tests (`FdBlackScholesBatchCudaTests`)
+  compare the device with the host run and print the throughput.
+
 - **Multi-factor and multi-asset Longstaff-Schwartz, on the host** (`LongstaffSchwartz`). `MultiFactorLongstaffSchwartz` prices
   American and Bermudan options on one or several assets by least-squares Monte Carlo: `Train` fits the exercise rule, `Value`
   prices it on independent paths (a genuinely low-biased estimate with its standard error), `Price` does both on the same paths
