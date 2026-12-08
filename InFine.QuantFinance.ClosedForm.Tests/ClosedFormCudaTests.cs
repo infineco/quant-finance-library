@@ -159,6 +159,114 @@ namespace InFine.QuantFinance.ClosedForm.Tests
             Assert.True(worstRecovery < 1e-6, $"recovery {worstRecovery}");
         }
 
+        /// <summary>Rates-like inputs: forwards of -1% to 5%, strikes within 1.5% of them, normal vols of 20 to 140 bp, shifted vols of 10% to 60%.</summary>
+        private sealed class RatesBatch
+        {
+            public const double Shift = 0.02;
+            public int[] Sign = new int[Count];
+            public double[] Forward = new double[Count], Strike = new double[Count], Maturity = new double[Count], Rate = new double[Count],
+                Discount = new double[Count], NormalSigma = new double[Count], ShiftedSigma = new double[Count], Shifts = new double[Count],
+                Scale = new double[Count];
+
+            public RatesBatch(int seed)
+            {
+                var random = new System.Random(seed);
+                for (int k = 0; k < Count; ++k)
+                {
+                    Sign[k] = random.Next(2) == 0 ? 1 : -1;
+                    Forward[k] = -0.01 + 0.06 * random.NextDouble();
+                    Strike[k] = Forward[k] + 0.03 * (random.NextDouble() - 0.5);
+                    Maturity[k] = 0.02 + 10.0 * random.NextDouble();
+                    Rate[k] = -0.01 + 0.07 * random.NextDouble();
+                    Discount[k] = Math.Exp(-Rate[k] * Maturity[k]);
+                    NormalSigma[k] = 0.002 + 0.012 * random.NextDouble();
+                    ShiftedSigma[k] = 0.1 + 0.5 * random.NextDouble();
+                    Shifts[k] = Shift;
+                    Scale[k] = 0.05;
+                }
+            }
+        }
+
+        [GpuFact(Binary)]
+        public void BachelierKernels_PriceGreeksAndImpliedVolatilityArrays_MatchTheHost()
+        {
+            var b = new RatesBatch(5);
+            double[] host = new double[Count], device = new double[Count];
+            BachelierKernels.PriceArray(Count, host, b.Sign, b.Forward, b.Strike, b.Discount, b.Maturity, b.NormalSigma);
+            lock (s_gate) Wrap(new BachelierKernels()).PriceArray(Count, device, b.Sign, b.Forward, b.Strike, b.Discount, b.Maturity, b.NormalSigma);
+            // exp, log and sqrt come from the device math library, the normal CDF and phiTilde are the library's own code:
+            // 1e-12 relative plus a floor of 1e-12 of 5% (a price numerically zero far out of the money).
+            AssertClose(host, device, 1e-12, b.Scale, 1e-12, "BachelierKernels.PriceArray");
+
+            var hostGreeks = new double[9][];
+            var deviceGreeks = new double[9][];
+            for (int g = 0; g < 9; ++g) { hostGreeks[g] = new double[Count]; deviceGreeks[g] = new double[Count]; }
+            BachelierKernels.GreeksArray(Count, hostGreeks[0], hostGreeks[1], hostGreeks[2], hostGreeks[3], hostGreeks[4], hostGreeks[5], hostGreeks[6],
+                hostGreeks[7], hostGreeks[8], b.Sign, b.Forward, b.Strike, b.Rate, b.Maturity, b.NormalSigma);
+            lock (s_gate)
+                Wrap(new BachelierKernels()).GreeksArray(Count, deviceGreeks[0], deviceGreeks[1], deviceGreeks[2], deviceGreeks[3], deviceGreeks[4], deviceGreeks[5],
+                    deviceGreeks[6], deviceGreeks[7], deviceGreeks[8], b.Sign, b.Forward, b.Strike, b.Rate, b.Maturity, b.NormalSigma);
+            string[] names = { "price", "delta", "gamma", "vega", "theta", "rho", "vanna", "volga", "dual delta" };
+            // The Greeks are products and quotients of the same terms (gamma = pdf / v, volga = vega d^2 / sigma): 1e-10 relative, with
+            // a floor of 1e-10 of the natural scale of each derivative in rates units (gamma ~ 1 / v, vanna and volga ~ 1 / sigma).
+            for (int g = 0; g < 9; ++g)
+            {
+                double floorScale = g == 2 ? 1e3 : (g >= 6 && g <= 7 ? 1e4 : 1.0);
+                var scale = new double[Count];
+                Array.Fill(scale, floorScale);
+                AssertClose(hostGreeks[g], deviceGreeks[g], 1e-10, scale, 1e-10, "BachelierKernels.GreeksArray " + names[g]);
+            }
+
+            double[] hostIv = new double[Count], deviceIv = new double[Count];
+            BachelierKernels.ImpliedVolatilityArray(Count, hostIv, b.Sign, host, b.Forward, b.Strike, b.Discount, b.Maturity);
+            lock (s_gate) Wrap(new BachelierKernels()).ImpliedVolatilityArray(Count, deviceIv, b.Sign, host, b.Forward, b.Strike, b.Discount, b.Maturity);
+            // Where the time value is below 1e-8 of the forward distance the volatility is not identifiable and the two sides may differ.
+            int compared = 0;
+            double worst = 0.0, worstRecovery = 0.0;
+            for (int k = 0; k < Count; ++k)
+            {
+                double intrinsic = b.Discount[k] * Math.Max(b.Sign[k] * (b.Forward[k] - b.Strike[k]), 0.0);
+                if (host[k] - intrinsic < 1e-8 * b.Discount[k] * Math.Abs(b.Forward[k] - b.Strike[k])) continue;
+                compared++;
+                double error = Math.Abs(deviceIv[k] - hostIv[k]);
+                Assert.True(error <= 1e-10 * hostIv[k], $"normal implied vol {k}: device {deviceIv[k]:R}, host {hostIv[k]:R}");
+                worst = Math.Max(worst, error / hostIv[k]);
+                worstRecovery = Math.Max(worstRecovery, Math.Abs(deviceIv[k] - b.NormalSigma[k]) / b.NormalSigma[k]);
+            }
+
+            _output.WriteLine($"BachelierKernels.ImpliedVolatilityArray: {compared} identifiable options, max relative device-host {worst:E2}, max relative error to the true vol {worstRecovery:E2}");
+            Assert.True(compared > Count / 2);
+            Assert.True(worstRecovery < 1e-6, $"recovery {worstRecovery}");
+        }
+
+        [GpuFact(Binary)]
+        public void ShiftedBlack76Kernels_PriceAndImpliedVolatilityArrays_MatchTheHost()
+        {
+            var b = new RatesBatch(6);
+            double[] host = new double[Count], device = new double[Count];
+            ShiftedBlack76Kernels.PriceArray(Count, host, b.Sign, b.Forward, b.Strike, b.Discount, b.Maturity, b.ShiftedSigma, b.Shifts);
+            lock (s_gate) Wrap(new ShiftedBlack76Kernels()).PriceArray(Count, device, b.Sign, b.Forward, b.Strike, b.Discount, b.Maturity, b.ShiftedSigma, b.Shifts);
+            AssertClose(host, device, 1e-12, b.Scale, 1e-12, "ShiftedBlack76Kernels.PriceArray");
+
+            double[] hostIv = new double[Count], deviceIv = new double[Count];
+            ShiftedBlack76Kernels.ImpliedVolatilityArray(Count, hostIv, b.Sign, host, b.Forward, b.Strike, b.Discount, b.Maturity, b.Shifts);
+            lock (s_gate) Wrap(new ShiftedBlack76Kernels()).ImpliedVolatilityArray(Count, deviceIv, b.Sign, host, b.Forward, b.Strike, b.Discount, b.Maturity, b.Shifts);
+            int compared = 0;
+            double worst = 0.0;
+            for (int k = 0; k < Count; ++k)
+            {
+                double intrinsic = b.Discount[k] * Math.Max(b.Sign[k] * (b.Forward[k] - b.Strike[k]), 0.0);
+                if (host[k] - intrinsic < 1e-10 * b.Discount[k] * (b.Forward[k] + b.Shifts[k])) continue;
+                compared++;
+                double error = Math.Abs(deviceIv[k] - hostIv[k]);
+                Assert.True(error <= 1e-10 * hostIv[k], $"shifted implied vol {k}: device {deviceIv[k]:R}, host {hostIv[k]:R}");
+                worst = Math.Max(worst, error / hostIv[k]);
+            }
+
+            _output.WriteLine($"ShiftedBlack76Kernels.ImpliedVolatilityArray: {compared} identifiable options, max relative device-host {worst:E2}");
+            Assert.True(compared > Count / 2);
+        }
+
         [GpuFact(Binary)]
         public void HestonPriceArray_MatchesTheHost()
         {

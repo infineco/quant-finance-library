@@ -1,0 +1,220 @@
+{
+  "_doc": "Documented differences between InFine and QuantLib. Each entry covers `rows` rows of one area/item (case = fnmatch glob or list of globs). A covered row must be a numeric gap (or one of allow_raw); the gate fails if an entry matches a different number of rows or a row stopped differing, so this file cannot rot. See README.md, 'Updating the allowlist'.",
+  "entries": [
+    {
+      "id": "overnight-shift-without-lookback-off-grid",
+      "area": "overnight",
+      "item": "Overnight coupon rate (lookback unset, shift, off-grid)",
+      "rows": 2,
+      "why": "QuantLib 1.44 OvernightIndexedCoupon with applyObservationShift=True and lookbackDays left null, on accrual dates that are not business days (here Saturday to Saturday), weights the fixings over the unclipped value dates but divides by the accrual period, so the rate is overstated (about 3.6% on a 3.0% curve). With an explicit lookbackDays=0 QuantLib clips the weights to the accrual period like an unshifted coupon, which is what InFine does and what the 'explicit lookbackDays=0' rows prove (identical). On business-day accrual dates the two QuantLib paths agree."
+    },
+    {
+      "id": "asian-strike-first-fixing-in-future",
+      "area": "closedform",
+      "item": "Geometric Asian, discrete (average strike)",
+      "case": "*first fixing at D+30*",
+      "rows": 2,
+      "why": "QuantLib AnalyticDiscreteGeometricAverageStrikeAsianEngine measures all times from fixingDates[0], i.e. assumes first fixing = valuation date; InFine shifts the times (reproduces QuantLib to 5e-15 with first fixing = D0, and an exact 2M-path MC agrees with InFine)."
+    },
+    {
+      "id": "mc-lookback-discrete-monitoring",
+      "area": "models",
+      "item": "MC lookback (365 steps, no correction)",
+      "rows": 1,
+      "why": "Daily discrete monitoring against the continuous-monitoring formula: expected BGK bias ~0.5826*sigma*sqrt(dt); the same simulation with the library's BGK correction is consistent (mc-consistent rows)."
+    },
+    {
+      "id": "variance-swap-quantlib-ignores-dividend",
+      "area": "models",
+      "item": "MC variance swap (252 steps, AF=252)",
+      "case": "*(q=1%)",
+      "rows": 1,
+      "why": "QuantLib ReplicatingVarianceSwapEngine ignores the dividend yield in the log contract (q=0 is exact, q=1% is 0.5% low); InFine matches sigma^2 and the q=0 QuantLib reference."
+    },
+    {
+      "id": "nyse-one-off-closures-holidays",
+      "area": "market",
+      "item": "Calendar",
+      "case": ["NYSE weekday holidays 2000-2060", "TARGET+NYSE weekday holidays 2000-2060"],
+      "rows": 2,
+      "why": "QuantLib includes the NYSE one-off closures (11-14 Sep 2001, Reagan 11 Jun 2004, Ford 2 Jan 2007, Sandy 29-30 Oct 2012, G.H.W. Bush 5 Dec 2018, Carter 9 Jan 2025) that NyseCalendar excludes by design; 0 residual mismatch once these 10 dates are removed from the QuantLib calendar."
+    },
+    {
+      "id": "nyse-pre-1998",
+      "area": "market",
+      "item": "Calendar",
+      "case": ["NYSE weekday holidays 1990-1999", "TARGET+NYSE weekday holidays 1990-1999"],
+      "rows": 2,
+      "why": "Before 1998 InFine applies MLK Day (3rd Monday of January) although the NYSE only closed for it from 1998 (QuantLib is right), and QuantLib has Nixon's funeral (27 Apr 1994); InFine documents that earlier years are not modelled."
+    },
+    {
+      "id": "nyse-one-off-closures-business-days",
+      "area": "market",
+      "item": "Business days",
+      "case": ["Adjust (5 conventions) NYSE", "Advance n business days (n=-10..22) NYSE", "BusinessDaysBetween NYSE", "Period advance M/W/Y without EOM NYSE"],
+      "rows": 4,
+      "why": "Direct consequence of the NYSE one-off closures absent from InFine (0 mismatch after removing them from the QuantLib calendar)."
+    },
+    {
+      "id": "nyse-one-off-closures-business252",
+      "area": "market",
+      "item": "Day counter",
+      "case": "Business252_NYSE",
+      "rows": 1,
+      "why": "Business/252 counts business days: same NYSE one-off closures as above."
+    },
+    {
+      "id": "period-advance-day-tenors",
+      "area": "market",
+      "item": "Business days",
+      "case": "Period advance day tenors*",
+      "rows": 3,
+      "why": "Period.AddTo adds CALENDAR days then adjusts; QuantLib Calendar.advance(nD) advances in BUSINESS days."
+    },
+    {
+      "id": "period-advance-end-of-month",
+      "area": "market",
+      "item": "Business days",
+      "case": "Period advance M/Y with EOM*",
+      "rows": 3,
+      "why": "EOM rule: InFine = calendar month end then the business-day convention; QuantLib = last BUSINESS day of the month, and the start date is tested as a business-day month end (e.g. Friday 30 May 2025)."
+    },
+    {
+      "id": "schedule-long-stub",
+      "area": "market",
+      "item": "Schedule",
+      "case": ["long front stub backward 3M", "long back stub forward 3M"],
+      "rows": 2,
+      "why": "QuantLib has no long-stub rule (no LongFront/LongBack); the QuantLib equivalent is to pass firstDate/nextToLastDate, so there is nothing to compare directly."
+    },
+    {
+      "id": "schedule-first-period-regular-30apr",
+      "area": "market",
+      "item": "Schedule",
+      "case": "no EOM 30Apr monthly backward",
+      "rows": 1,
+      "why": "Dates identical; first period 31 Jan -> 29 Feb 2024 is regular for InFine (31 Jan + 1M = 29 Feb) and irregular for QuantLib (a grid anchored on the 30th gives 30 Jan). Ambiguous edge case."
+    },
+    {
+      "id": "icma-coupon-first-period-30apr",
+      "area": "market",
+      "item": "Fixed-rate bond",
+      "case": "Act/Act ICMA coupons, backward 30Apr monthly from 31Jan",
+      "rows": 1,
+      "why": "Consequence of the previous entry on Act/Act ICMA: InFine year fraction 1/12, QuantLib 0.07796 (reference period 29 Jan..29 Feb)."
+    },
+    {
+      "id": "schedule-third-wednesday-last-period",
+      "area": "market",
+      "item": "Schedule",
+      "case": "ThirdWednesday 3M",
+      "rows": 1,
+      "why": "Dates identical (all 3rd Wednesdays). QuantLib generates ThirdWednesday forward and flags the last period irregular because the raw grid date (19 Mar 2027) differs from the termination date (17 Mar 2027); InFine treats it as regular (IMM to IMM)."
+    },
+    {
+      "id": "icma-stub-forward-next-to-last-date",
+      "area": "market",
+      "item": "Fixed-rate bond",
+      "case": "Act/Act ICMA coupons, forward nextToLastDate",
+      "rows": 1,
+      "why": "InFine applies the ICMA rule: the stub 10 Jan -> 20 Mar 2030 is measured on its notional period 10 Jan..10 Jul 2030, yf = 69/(2*181) = 0.1906; QuantLib ActualActual(ISMA, schedule) takes the stub as its own reference period rounded to 2 months (yf 2/12), an approximation."
+    },
+    {
+      "id": "bond-yield-street-convention-act365f",
+      "area": "market",
+      "item": "Fixed-rate bond",
+      "case": ["Qtly 3% Act/365F: clean price from yield*", "Qtly 3% Act/365F: yield from clean price", "Qtly 3% Act/365F: *duration*", "Qtly 3% Act/365F: convexity"],
+      "rows": 8,
+      "why": "Yield discounting: InFine counts time in coupon periods (e = f*yf(settle, next coupon) + k, ICMA/street convention); QuantLib uses day-counter time (Act/365F: a quarter is not 0.25). Identical with ICMA or 30/360 (exact periods); checked by recomputing both formulas by hand (QuantLib 98.76951642 / street 98.79506279)."
+    },
+    {
+      "id": "bond-yield-street-convention-following",
+      "area": "market",
+      "item": "Fixed-rate bond",
+      "case": ["10Y 4% SA ActAct ICMA Following: clean price from yield*", "10Y 4% SA ActAct ICMA Following: yield from clean price", "10Y 4% SA ActAct ICMA Following: *duration*", "10Y 4% SA ActAct ICMA Following: convexity"],
+      "rows": 8,
+      "allow_raw": ["gap", "close"],
+      "why": "With Following payment dates QuantLib discounts at the yield on the ADJUSTED payment date (time via the day counter); InFine counts coupon periods on unadjusted dates (ICMA/street convention). Below 1e-5 on prices, up to 6e-5 on yield and durations."
+    },
+    {
+      "id": "cubic-bootstrap-extended-hyman",
+      "area": "market",
+      "item": "Curve bootstrap",
+      "case": [
+        "MonotoneCubicZero: DF at pillars",
+        "MonotoneCubicZero: DF on monthly grid",
+        "MonotoneCubicZero: continuous zero rate on grid",
+        "MonotoneCubicZero: 6M forward on grid",
+        "MonotoneCubicZero: 12Y swap off pillars, par rate",
+        "MonotoneCubicZero: 12Y payer swap 3%, NPV",
+        "MonotoneCubicZero: 25Y swap off pillars, par rate",
+        "MonotoneCubicZero: 25Y payer swap 3%, NPV"
+      ],
+      "rows": 8,
+      "allow_raw": ["gap", "close"],
+      "why": "QuantLib interpolates the extra t=0 node (z(0)=z(t1)) in the spline and applies the extended Hyman filter (Dougherty-Edelman-Hyman); InFine starts the spline at the first pillar (flat zero before it) with the simple Hyman filter. LogLinearDiscount and LinearZero are identical."
+    },
+    {
+      "id": "cubic-interpolation-extended-hyman",
+      "area": "market",
+      "item": "Interpolation",
+      "case": "Monotone cubic Bessel+Hyman (humped)",
+      "rows": 1,
+      "why": "Simple Hyman (zero slope at local extrema) vs QuantLib extended Hyman / Dougherty-Hyman (bound widened to 1.5*min(|pm|,|pd|)); identical on monotone data. Reproduced in Python for both conventions."
+    },
+    {
+      "id": "sobol-gaussian-cell-centre",
+      "area": "misc",
+      "item": "Sobol Gaussians (inversion)",
+      "rows": 1,
+      "allow_raw": ["gap", "close"],
+      "why": "InFine inverts at the cell centre (x+0.5)*2^-32 with AS241; QuantLib inverts x*2^-32 with Acklam. With the same shift on the QuantLib side the residual (~1e-9) is AS241 vs Acklam."
+    },
+    {
+      "id": "brownian-bridge-origin-index",
+      "area": "misc",
+      "item": "Brownian bridge: construction order",
+      "case": ["leftIndex", "rightIndex"],
+      "rows": 2,
+      "why": "Representation only: InFine encodes the origin W(0)=0 as index -1, QuantLib as 0 with a zero weight; weights, standard deviations and paths are identical."
+    },
+    {
+      "id": "monotone-cubic-simple-vs-extended-hyman",
+      "area": "misc",
+      "item": "Monotone cubic Hermite (Bessel + Hyman) vs QuantLib MonotonicParabolic",
+      "case": "non-monotone data",
+      "rows": 1,
+      "why": "InFine = Hyman (1983) simple filter; QuantLib MonotonicParabolic = extended filter (Dougherty-Edelman-Hyman 1989) keeping a non-zero slope at local extrema. Identical on monotone data."
+    },
+    {
+      "id": "historical-var-quantile-definition",
+      "area": "misc",
+      "item": "Historical VaR",
+      "case": "*, alpha=0.9",
+      "rows": 2,
+      "why": "When n(1-alpha) is an integer InFine takes the order statistic L_(n*alpha) (lower quantile of the losses) and QuantLib L_(n*alpha+1) (it is the lower quantile of the P&L); both are valid empirical quantiles."
+    },
+    {
+      "id": "historical-es-tail-mean",
+      "area": "misc",
+      "item": "Historical expected shortfall",
+      "case": ["P&L Student nu=4, n=1000, alpha=0.9", "P&L normal, n=250, alpha=*"],
+      "rows": 5,
+      "why": "InFine uses the Acerbi-Tasche tail mean (exact tail mass 1-alpha, fractional boundary scenario); QuantLib averages the P&L strictly below -VaR (follows its own VaR definition)."
+    },
+    {
+      "id": "hw-dual-quantlib-ignores-basis-swaption",
+      "area": "hwdual",
+      "item": "HW dual-curve IndexSwaption vs JamshidianSwaptionEngine (QuantLib ignores the basis)",
+      "rows": 36,
+      "why": "QuantLib 1.44 JamshidianSwaptionEngine reads only the fixed leg and treats the floating leg as the par floater of the model curve (nominal at the start minus nominal at the end; it rejects a floating spread), so an Euribor swaption on a distinct EStr discount curve is priced as an EStr swaption. InFine's IndexSwaption adds the deterministic basis rho_i = (F(S_i)/F(E_i)) (D(E_i)/D(S_i)) to every floating period (exact in Hull-White with that basis). The rows 'HW single-curve Swaption vs JamshidianSwaptionEngine' prove the library reproduces QuantLib's price when it ignores the basis too, and 'HW IndexSwaption without a basis' proves the two agree when the forecast curve is the discount curve; the independent mpmath integration confirms the dual-curve price. The gap is 18% to 245% of the price on the grid (strikes at the dual-curve forward swap rate and 100 bp either side, curve 30-36 bp above the discount curve)."
+    },
+    {
+      "id": "hw-dual-quantlib-ignores-basis-cap",
+      "area": "hwdual",
+      "item": "HW dual-curve IndexCap vs AnalyticCapFloorEngine (QuantLib ignores the basis)",
+      "rows": 6,
+      "why": "QuantLib 1.44 AnalyticCapFloorEngine reads the forecast forward only for a caplet that is already fixed; otherwise it prices (1 + tau K) puts of strike 1 / (1 + tau K) on the model's discount bond whatever the index curve is. InFine's IndexCap uses the strike rho / (1 + tau K) with the deterministic basis rho of the period. The rows 'HW single-curve Cap vs AnalyticCapFloorEngine' prove the library reproduces QuantLib when it ignores the basis too, and the independent mpmath integration of the Euribor coupon confirms the dual-curve price."
+    }
+  ]
+}

@@ -85,6 +85,13 @@ namespace InFine.QuantFinance.Market
         /// <summary>
         /// Sets the end-of-month rule: when the date the grid is anchored on is a month end, every generated date is
         /// the month end of its month. Applies to month- and year-based tenors only.
+        /// <para>
+        /// As in QuantLib, the grid is shifted from a calendar month end, but the interior dates are then snapped to the end of their
+        /// month, and rolled with the convention, when the anchor is the last <em>business</em> day of its month (a Friday 30 October
+        /// when the 31st is a Saturday counts). A generated date that rolls onto the same business day as its neighbour nearer the anchor
+        /// is skipped (the effective date included), and a snapped next-to-last date that lands on or after the termination date is
+        /// dropped.
+        /// </para>
         /// </summary>
         public ScheduleBuilder WithEndOfMonth(bool endOfMonth = true)
         {
@@ -118,23 +125,63 @@ namespace InFine.QuantFinance.Market
         {
             Validate();
             var unadjusted = GenerateUnadjusted();
+            if (unadjusted.Length < 2)
+                throw new InvalidOperationException($"Degenerate schedule: every date between {_effective} and {_termination} rolls onto the same business day.");
             var terminationConvention = _terminationConvention ?? _convention;
             var adjusted = new DateOnly[unadjusted.Length];
+            // QuantLib snaps the interior dates to the end of their month when the seed of the grid is the last BUSINESS day of its
+            // month (Calendar::isEndOfMonth), which is wider than the calendar month end that steers the grid itself: a 30 October
+            // seed with a 31 October Saturday still gives 31 October interior dates, rolled back or forward by the convention.
+            var snapToMonthEnds = _endOfMonth && _tenor is { TotalMonths: not null } && _rule != DateGenerationRule.Zero && IsLastBusinessDayOfMonth(GridAnchor);
             for (var i = 0; i < adjusted.Length; i++)
-                adjusted[i] = _calendar.Adjust(unadjusted[i], i == adjusted.Length - 1 ? terminationConvention : _convention);
+            {
+                var interior = i > 0 && i < adjusted.Length - 1;
+                adjusted[i] = interior && snapToMonthEnds
+                    ? _calendar.Adjust(unadjusted[i].EndOfMonth(), _convention)
+                    : _calendar.Adjust(unadjusted[i], i == adjusted.Length - 1 ? terminationConvention : _convention);
+            }
+
+            // QuantLib's last safety checks: the end-of-month snap can put the next-to-last date on or after the termination date (a
+            // Backward or Forward grid whose last date is snapped to the termination month end), or the first interior date on or
+            // before the first date; the interior date is then dropped and the end dates are kept.
+            if (adjusted.Length >= 3 && adjusted[^2] >= adjusted[^1])
+            {
+                unadjusted = RemoveAt(unadjusted, unadjusted.Length - 2);
+                adjusted = RemoveAt(adjusted, adjusted.Length - 2);
+            }
+            if (adjusted.Length >= 3 && adjusted[1] <= adjusted[0])
+            {
+                unadjusted = RemoveAt(unadjusted, 1);
+                adjusted = RemoveAt(adjusted, 1);
+            }
 
             // A February boundary can be a month end even on a grid anchored on 28 August.
             var useMonthEnds = _endOfMonth && GridAnchor.IsEndOfMonth();
             var regular = new bool[unadjusted.Length - 1];
+            // Interior periods lie on the generation grid, hence are regular, except the one joining an explicit date on the side
+            // opposite the grid anchor (a Backward first date, or a next-to-last date under the other rules) to wherever the
+            // grid stopped: that one is a stub unless the explicit date happens to fall on the grid.
+            var joinsFirstDate = _firstDate is { } fd && _rule == DateGenerationRule.Backward ? Array.IndexOf(unadjusted, fd) : -1;
+            var joinsNextToLastDate = _nextToLastDate is { } nd && _rule != DateGenerationRule.Backward ? Array.IndexOf(unadjusted, nd) - 1 : -1;
             for (var i = 0; i < regular.Length; i++)
                 regular[i] = _tenor is not { } tenor || _rule == DateGenerationRule.Zero
-                    || (i > 0 && i < regular.Length - 1)
+                    || (i > 0 && i < regular.Length - 1 && i != joinsFirstDate && i != joinsNextToLastDate)
                     || Shift(tenor, _rule, useMonthEnds, unadjusted[i], +1) == unadjusted[i + 1]
                     || Shift(tenor, _rule, useMonthEnds, unadjusted[i + 1], -1) == unadjusted[i];
 
             var effectiveTenor = _rule == DateGenerationRule.Zero ? null : _tenor;
             return new Schedule(unadjusted, adjusted, regular, effectiveTenor, _rule, useMonthEnds, _calendar, _convention, terminationConvention);
         }
+
+        private static DateOnly[] RemoveAt(DateOnly[] dates, int index)
+        {
+            var result = new List<DateOnly>(dates);
+            result.RemoveAt(index);
+            return result.ToArray();
+        }
+
+        private bool IsLastBusinessDayOfMonth(DateOnly date) =>
+            date >= _calendar.Adjust(date.EndOfMonth(), BusinessDayConvention.Preceding);
 
         // The date k steps of the tenor from the anchor. Computed from the anchor rather than by iterating, so that month-end
         // clamping (30 Jun + 1M = 30 Jul, not the 31 Jul a clamped 30 Apr + 3M would give) cannot accumulate.
@@ -184,7 +231,36 @@ namespace InFine.QuantFinance.Market
                 if (_nextToLastDate is { } last) dates.Add(last);
             }
             dates.Add(_termination);
-            return dates.ToArray();
+            return SkipBusinessDayDuplicates(dates);
+        }
+
+        // QuantLib does not keep a generated date that falls on the same business day as the neighbour nearer the seed (30 June +
+        // 1 year with a Saturday 30 June: a backward grid's 31 May and 30 May effective date would both roll to 30 May): the date
+        // farther from the seed is dropped, the effective date included, and the explicit next-to-last date is always kept under
+        // Backward, the first date under Forward. Under Forward the termination date is dropped when the date before it rolls to the
+        // same day with the termination convention.
+        private DateOnly[] SkipBusinessDayDuplicates(List<DateOnly> dates)
+        {
+            if (_rule == DateGenerationRule.Zero || _tenor is null) return dates.ToArray();
+            DateOnly Roll(DateOnly d) => _calendar.Adjust(d, _convention);
+            var kept = new List<DateOnly>();
+            if (_rule == DateGenerationRule.Backward)
+            {
+                kept.Add(dates[^1]);
+                for (var i = dates.Count - 2; i >= 0; i--)
+                    if ((i == dates.Count - 2 && _nextToLastDate is not null) || Roll(kept[^1]) != Roll(dates[i]))
+                        kept.Add(dates[i]);
+                kept.Reverse();
+                return kept.ToArray();
+            }
+            kept.Add(dates[0]);
+            for (var i = 1; i < dates.Count - 1; i++)
+                if ((i == 1 && _firstDate is not null) || Roll(kept[^1]) != Roll(dates[i]))
+                    kept.Add(dates[i]);
+            var terminationConvention = _terminationConvention ?? _convention;
+            if (_calendar.Adjust(kept[^1], terminationConvention) != _calendar.Adjust(dates[^1], terminationConvention))
+                kept.Add(dates[^1]);
+            return kept.ToArray();
         }
 
         // Regular dates strictly between the lower bound (first date or effective date) and the seed (next-to-last or

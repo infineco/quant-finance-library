@@ -104,6 +104,25 @@ public class DayCounterTests
         Assert.Equal(184 / 365.0, Yf(DayCounter.ActualActualAfb, "2005-03-01", "2005-09-01"), Tol);
     }
 
+    [Fact]
+    public void ActualActualAfbCountsBackFromTwentyEighthFebruaryToTheLeapDay()
+    {
+        // ISDA memo rule: counting whole years back from 28 February lands on 29 February in a leap year. All values below
+        // are those of QuantLib 1.44 ActualActual(AFB).
+        // 1 Mar 2023 -> 28 Feb 2025: one year back is 29 Feb 2024; remainder 1 Mar 2023 -> 29 Feb 2024 = 365 days, the leap
+        // day is not inside [start, 29 Feb 2024): 1 + 365/365 = 2.
+        Assert.Equal(2.0, Yf(DayCounter.ActualActualAfb, "2023-03-01", "2025-02-28"), Tol);
+        // 29 Feb 2024 -> 28 Feb 2025 is exactly one year.
+        Assert.Equal(1.0, Yf(DayCounter.ActualActualAfb, "2024-02-29", "2025-02-28"), Tol);
+        // 1 Jun 2023 -> 28 Feb 2025: one year back to 29 Feb 2024, then 273 days over 365.
+        Assert.Equal(1 + 273 / 365.0, Yf(DayCounter.ActualActualAfb, "2023-06-01", "2025-02-28"), Tol);
+        // The rule also applies when the end date is 28 Feb of a leap year: four years back from 28 Feb 2024 is 29 Feb 2020,
+        // and 1 Mar 2019 -> 29 Feb 2020 is 365 days with no leap day inside: 4 + 365/365 = 5.
+        Assert.Equal(5.0, Yf(DayCounter.ActualActualAfb, "2019-03-01", "2024-02-28"), Tol);
+        // Four years back from 28 Feb 2025 is 28 Feb 2021; five would be 29 Feb 2020, before the start. 364 days remain.
+        Assert.Equal(4 + 364 / 365.0, Yf(DayCounter.ActualActualAfb, "2020-03-01", "2025-02-28"), Tol);
+    }
+
     // --- Actual/Actual ICMA ----------------------------------------------------------------------------------------
 
     [Fact]

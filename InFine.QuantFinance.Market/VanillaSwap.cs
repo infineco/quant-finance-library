@@ -72,15 +72,19 @@ namespace InFine.QuantFinance.Market
         }
 
         /// <summary>
-        /// A forward-starting swap: it starts <paramref name="forwardStart"/> after the spot date (the result rolled onto a business
-        /// day with the conventions' business-day convention) and ends one <paramref name="tenor"/> later, e.g. "1Y into 5Y".
+        /// A forward-starting swap: it starts <paramref name="forwardStart"/> after the spot date, rolled Following on the swap calendar
+        /// (Preceding for a negative forward start) and ends one <paramref name="tenor"/> later, e.g. "1Y into 5Y". This is the start
+        /// date of QuantLib's <c>MakeVanillaSwap</c> and <c>SwapRateHelper</c> (<c>fwdStart</c>): the forward start is added to the spot
+        /// date as a plain period and rolled Following, not with the swap's business-day convention, so a forward start that falls on
+        /// a weekend at the end of a month moves to the next month rather than back to the Friday.
         /// </summary>
         public static VanillaSwap FromForwardTenor(DateOnly tradeDate, Period forwardStart, Period tenor, SwapConventions conventions,
             double fixedRate = 0.0, double floatingSpread = 0.0, double notional = 1.0, SwapDirection direction = SwapDirection.Payer)
         {
             ArgumentNullException.ThrowIfNull(conventions);
             var spot = Deposit.SpotDate(tradeDate, conventions.Calendar, conventions.SpotLag);
-            var start = forwardStart.AddTo(spot, conventions.Calendar, conventions.Convention, conventions.EndOfMonth);
+            var start = conventions.Calendar.Adjust(forwardStart.AddTo(spot),
+                forwardStart.Length < 0 ? BusinessDayConvention.Preceding : BusinessDayConvention.Following);
             return FromDates(start, tenor.AddTo(start, conventions.EndOfMonth), conventions, fixedRate, floatingSpread, notional, direction);
         }
 
@@ -250,6 +254,14 @@ namespace InFine.QuantFinance.Market
 
         /// <summary>The single-curve par rate, the quote of a swap bootstrap input.</summary>
         double ICurveInstrument.ImpliedRate(IYieldCurve curve) => ParRate(curve);
+
+        /// <summary>
+        /// The par rate with separate curves, the quote of a swap whose forecast curve is bootstrapped against an exogenous
+        /// discount curve (see <see cref="PiecewiseYieldCurveBuilder.WithDiscountCurve"/>): the fixed leg and the payments of
+        /// the floating leg are discounted on <paramref name="discountCurve"/>, the floating rates projected on
+        /// <paramref name="forecastCurve"/>.
+        /// </summary>
+        double ICurveInstrument.ImpliedRate(IYieldCurve discountCurve, IYieldCurve forecastCurve) => ParRate(discountCurve, forecastCurve);
 
         private static double Annuity(AccrualPeriod[] periods, IYieldCurve curve)
         {

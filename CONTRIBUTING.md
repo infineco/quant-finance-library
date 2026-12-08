@@ -68,6 +68,10 @@ Be honest in `Not-tested`: a list of verification gaps is more useful to a revie
   differences. Do not test an implementation against a copy of itself.
 - State the tolerance in the test and justify it (absolute vs relative, Monte Carlo standard error).
 - Use deterministic seeds for stochastic tests.
+- A new numerical feature that has a QuantLib equivalent adds its comparison cases to
+  [tools/QuantLibParity](tools/QuantLibParity/README.md) (a re-runnable InFine-vs-QuantLib tool, run by the
+  `QuantLib parity` workflow). A difference of convention is documented there in `allowlist.json` with its justification;
+  an unexplained difference is a defect to fix, not to allowlist. Reference values come from QuantLib, never typed in.
 - Put pure math in Hybridizer-free static helpers (plain `double` / `double[]` signatures) and test them with
   plain `[Fact]`, so they can be verified on any host. Kernel wrappers then call the helpers.
 - Use the attributes from `InFine.QuantFinance.TestSupport` when a test needs native resources, so it is

@@ -212,6 +212,33 @@ public class ScheduleTests
     }
 
     [Fact]
+    public void BackwardFirstDateOffTheGridLeavesAnInteriorStub()
+    {
+        // The grid runs backward from 20 Sep 2026 (20 Mar 2026, 20 Sep 2025) and stops before the first date 20 Jun 2025, so the
+        // second period 20 Jun -> 20 Sep 2025 is a 3-month stub although it is not at either end of the schedule.
+        var schedule = Unadjusted("2025-01-15", "2026-09-20", Frequency.Semiannual).WithFirstDate(D.Of("2025-06-20")).Build();
+        Assert.Equal(Dates("2025-01-15", "2025-06-20", "2025-09-20", "2026-03-20", "2026-09-20"), schedule.UnadjustedDates);
+        Assert.Equal(new[] { false, false, true, true }, Enumerable.Range(0, 4).Select(schedule.IsRegular).ToArray());
+        // ICMA: the stub (92 days) is measured against the notional period ending on its grid date, 20 Mar -> 20 Sep 2025
+        // (184 days): 92 / (2 x 184) = 0.25, not the 0.5 of a whole semiannual period. Same value as QuantLib 1.44.
+        Assert.Equal(92 / 368.0, schedule.GetAccrualPeriods(DayCounter.ActualActualIcma)[1].YearFraction, Tol);
+    }
+
+    [Fact]
+    public void ForwardNextToLastDateOffTheGridLeavesAnInteriorStub()
+    {
+        // The grid runs forward from 15 Jan 2025 (15 Jul 2025, 15 Jan 2026, 15 Jul 2026) and stops before the next-to-last date
+        // 15 Oct 2026, so the fourth period 15 Jul -> 15 Oct 2026 is a 3-month stub.
+        var schedule = Unadjusted("2025-01-15", "2026-12-20", Frequency.Semiannual)
+            .WithRule(DateGenerationRule.Forward).WithNextToLastDate(D.Of("2026-10-15")).Build();
+        Assert.Equal(Dates("2025-01-15", "2025-07-15", "2026-01-15", "2026-07-15", "2026-10-15", "2026-12-20"), schedule.UnadjustedDates);
+        Assert.Equal(new[] { true, true, true, false, false }, Enumerable.Range(0, 5).Select(schedule.IsRegular).ToArray());
+        // ICMA: the stub (92 days) is measured against the notional period starting on its grid date, 15 Jul 2026 -> 15 Jan 2027
+        // (184 days): 92 / (2 x 184) = 0.25.
+        Assert.Equal(92 / 368.0, schedule.GetAccrualPeriods(DayCounter.ActualActualIcma)[3].YearFraction, Tol);
+    }
+
+    [Fact]
     public void IcmaStubsFollowTheNotionalPeriodRules()
     {
         // Short front stub 1 Mar -> 15 Jul 2025: 136 days of the notional 15 Jan -> 15 Jul 2025 (181 days).
@@ -268,6 +295,44 @@ public class ScheduleTests
         // next month, so it rolls back to Friday 28 Jun. 30 Sep 2024 Mon, 31 Dec 2024 Tue, 31 Mar 2025 Mon, 30 Jun 2025 Mon.
         var schedule = new ScheduleBuilder(D.Of("2024-06-30"), D.Of("2025-06-30")).WithFrequency(Frequency.Quarterly).WithEndOfMonth().Build();
         Assert.Equal(Dates("2024-06-28", "2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30"), schedule.AdjustedDates);
+    }
+
+    // QuantLib 1.44 ql.Schedule(effective, termination, tenor, TARGET, ModifiedFollowing, ModifiedFollowing, rule, endOfMonth=True).
+    // The end-of-month rule of the interior dates is decided by the last BUSINESS day of the month (Calendar::isEndOfMonth), not
+    // by the calendar month end: 30 Oct 2026 is a Friday and 31 Oct a Saturday, so the interior date of 30 Oct 2025 becomes 31 Oct
+    // 2025 (a Friday). Without the rule it stays the 30th.
+    [Fact]
+    public void EndOfMonthRuleSnapsOnTheLastBusinessDayOfTheMonth()
+    {
+        var with = new ScheduleBuilder(D.Of("2025-04-30"), D.Of("2026-10-30")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-04-30", "2025-10-31", "2026-10-30"), with.AdjustedDates);
+        var without = new ScheduleBuilder(D.Of("2025-04-30"), D.Of("2026-10-30")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).Build();
+        Assert.Equal(Dates("2025-04-30", "2025-10-30", "2026-10-30"), without.AdjustedDates);
+    }
+
+    // The effective date 30 May 2025 (a Friday) and the grid date 31 May 2025 (a Saturday, rolled back to the 30th) are the same
+    // business day: QuantLib drops the effective date, keeps the grid date and the first period is a regular year.
+    [Fact]
+    public void ADateRollingOntoItsNeighbourBusinessDayIsSkipped()
+    {
+        var schedule = new ScheduleBuilder(D.Of("2025-05-30"), D.Of("2027-05-31")).WithFrequency(Frequency.Annual)
+            .WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-05-30", "2026-05-29", "2027-05-31"), schedule.AdjustedDates);
+        Assert.Equal(Dates("2025-05-31", "2026-05-31", "2027-05-31"), schedule.UnadjustedDates);
+        Assert.True(schedule.IsRegular(0));
+    }
+
+    // Forward quarterly from Saturday 29 Nov 2025 to 30 Nov 2027: the last grid date 29 Nov 2027 is snapped to the month end, i.e.
+    // onto the termination date. QuantLib's final safety check drops that next-to-last date.
+    [Fact]
+    public void ANextToLastDateSnappedOntoTheTerminationDateIsDropped()
+    {
+        var schedule = new ScheduleBuilder(D.Of("2025-11-29"), D.Of("2027-11-30")).WithFrequency(Frequency.Quarterly)
+            .WithRule(DateGenerationRule.Forward).WithCalendar(TargetCalendar.Instance).WithEndOfMonth().Build();
+        Assert.Equal(Dates("2025-11-28", "2026-02-27", "2026-05-29", "2026-08-31", "2026-11-30", "2027-02-26", "2027-05-31", "2027-08-31", "2027-11-30"),
+            schedule.AdjustedDates);
     }
 
     [Fact]

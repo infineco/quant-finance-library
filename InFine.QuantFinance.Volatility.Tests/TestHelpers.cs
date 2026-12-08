@@ -26,7 +26,7 @@ namespace InFine.QuantFinance.Volatility.Tests
 
         /// <summary>Quotes generated from an SVI slice at the given log-moneyness points, with optional additive vol noise.</summary>
         public static SmileQuotes Quotes(SviRawParameters svi, double maturity, double forward, double[] k,
-            Random? noise = null, double noiseAmplitude = 0.0)
+            System.Random? noise = null, double noiseAmplitude = 0.0)
         {
             var strikes = new double[k.Length];
             var vols = new double[k.Length];

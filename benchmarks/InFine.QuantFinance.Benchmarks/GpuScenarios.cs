@@ -251,8 +251,15 @@ namespace InFine.QuantFinance.Benchmarks
         }
 
         /// <summary>
-        /// A grid of Heston prices under one parameter set (Fang and Oosterlee 2008, section 5.3), default COS settings: forward
-        /// 100, strikes 60 to 140, maturities 0.1 to 3.1 years, calls and puts.
+        /// COS terms of the Heston benchmark: the published timings (README, docs/gpu.md) were measured with N = 512, the
+        /// default before it became 4096; kept fixed so that runs stay comparable with them. The cost is linear in N.
+        /// </summary>
+        internal const int HestonBenchmarkTerms = 512;
+
+        /// <summary>
+        /// A grid of Heston prices under one parameter set (Fang and Oosterlee 2008, section 5.3), N = 512 COS terms
+        /// (<see cref="HestonBenchmarkTerms"/>) and the default truncation width: forward 100, strikes 60 to 140, maturities
+        /// 0.1 to 3.1 years, calls and puts.
         /// </summary>
         internal static HestonRun BuildHeston(int count)
         {
@@ -278,12 +285,12 @@ namespace InFine.QuantFinance.Benchmarks
                     int end = Math.Min(count, (chunk + 1) * 1024);
                     for (int k = chunk * 1024; k < end; ++k)
                         HestonKernels.PriceAt(k, cpu, sign, forward, strike, discount, maturity, v0, kappa, theta, xi, rho,
-                            HestonKernels.DefaultTerms, HestonKernels.DefaultTruncationWidth);
+                            HestonBenchmarkTerms, HestonKernels.DefaultTruncationWidth);
                 }),
                 Gpu = () =>
                 {
                     kernels.PriceArray(count, gpu, sign, forward, strike, discount, maturity, v0, kappa, theta, xi, rho,
-                        HestonKernels.DefaultTerms, HestonKernels.DefaultTruncationWidth);
+                        HestonBenchmarkTerms, HestonKernels.DefaultTruncationWidth);
                     LastKernelMilliseconds = runner.LastKernelDuration.Elapsed.TotalMilliseconds;
                 },
             };

@@ -70,10 +70,11 @@ buffer.
 
 The intended flow of a path-dependent price:
 
-1. Random numbers: generators in `InFine.QuantFinance.Random` (MRG32K3A, Philox, plus MKL and cuRAND wrappers).
+1. Random numbers: generators in `InFine.QuantFinance.Random` (MRG32K3A, Philox, scrambled Sobol with a Brownian bridge, plus
+   MKL and cuRAND wrappers).
 2. Brownian increments: `IBrownian` implementations in `Models/Concepts`.
-3. Diffusion: `EquityDiffusion` and `BlackScholesMerton` fill the spot matrix over a schedule; a Heston model
-   also exists.
+3. Diffusion: `EquityDiffusion` and `BlackScholesMerton` fill the spot matrix over a schedule; Heston, local-volatility,
+   correlated log-normal and Hull-White diffusions also exist.
 4. Payoff: payoff types (for example `EuropeanCallOption`, `VarianceSwap`) read the spot and write a premium
    per simulation.
 5. Reduction: an executor reduces per-simulation premiums to a price.
@@ -86,11 +87,17 @@ currently exercised.
 Users describe markets and products with dates; kernels only see arrays of doubles on one clock. The two sides
 are kept apart by project boundaries:
 
-- `InFine.QuantFinance.Market` is the host model: dates, holiday calendars, day counters, schedules, curve
-  instruments and bootstrapped curves. Idiomatic C# (exceptions, allocation, LINQ); it does not reference
+- `InFine.QuantFinance.Market` is the host model: dates, holiday calendars, day counters, schedules, overnight indices
+  (`OvernightIndex`: EStr, SOFR), curve instruments (deposits, FRAs, swaps, `OisSwap`, `TenorBasisSwap`) and bootstrapped curves
+  (single-curve, an OIS curve, or a forecast curve discounted on an exogenous one with
+  `PiecewiseYieldCurveBuilder.WithDiscountCurve`, which prices each `ICurveInstrument` with
+  `ImpliedRate(discountCurve, forecastCurve)`). Idiomatic C# (exceptions, allocation, LINQ); it does not reference
   Hybridizer, so it loads on any host.
 - `InFine.QuantFinance.Numerics` holds the allocation-free numerical kernels both sides share: the interpolation
-  kernels and `DiscountCurveKernels`, which evaluate a curve stored as flat arrays. It references nothing.
+  kernels, `DiscountCurveKernels`, which evaluate a curve stored as flat arrays, and `TridiagonalKernels` (Thomas
+  algorithm and tridiagonal product on caller-owned buffers, with an offset and stride for batched systems). It
+  references nothing. The host-side `Tridiagonal` wrappers and the `Fdm1dMesher` finite-difference grids (uniform and
+  Tavella-Randall concentrated, as QuantLib's `Concentrating1dMesher`) sit beside them.
   Hybridizer transforms these methods because `[Kernel]` code calls them; they need no attribute.
 - `InFine.QuantFinance.Models` holds the kernel concepts and references `Numerics`, not `Market`.
 
@@ -119,6 +126,16 @@ Compilation happens on the host, once per pricing:
   `F = S exp((r - q) T)`; its Greeks follow from the Black-76 ones by the chain rule, and it adds dividend rho.
 - `BlackScholes` and `Black76`: host API taking an `OptionType`, validating arguments and returning an
   `OptionGreeks` struct (conventions for theta, rho and the others are documented on that type).
+- `BachelierKernels` and `Bachelier`: the normal model `dF = sigma dW` on a forward that may be zero or negative. The price is
+  the intrinsic value plus `|F - K| (-phiTilde(x))`, `x = -|F - K| / (sigma sqrt(T))` and `phiTilde(x) = Phi(x) + phi(x) / x`
+  (Mills-ratio continued fraction beyond `x = -4`), accurate in the far wings; Greeks follow the Black-76 layout (`Greeks`,
+  `GreeksAt`, `GreeksArray`). The implied volatility (`ImpliedVolatility.Bachelier`, `BachelierKernels.ImpliedVolatility`) is
+  Jäckel's normal implied volatility: a rational guess for the root of `phiTilde(x) = -timeValue / |F - K|` and one Householder
+  step, a few ulps from the far wing to the money.
+- `ShiftedBlack76Kernels` and `ShiftedBlack76`: Black-76 on `F + shift` and `K + shift` (both positive), with price, Greeks
+  (those of Black-76 on the shifted inputs) and implied volatility.
+- `VolatilityQuote` (`Lognormal`, `ShiftedLognormal(vol, shift)`, `Normal`) gives a volatility the model it is quoted in; the
+  Hull-White calibration targets use it to compute their market price (below).
 
 The kernels take the option sign as an `int` (+1 call, -1 put), allocate nothing and never throw. Degenerate inputs
 (`T = 0`, `sigma = 0`) give the intrinsic value of the forward instead of NaN. `PriceAt` / `GreeksAt` evaluate one
@@ -250,6 +267,139 @@ variance `w(t, k) = sigma^2 t` on log-forward moneyness `k = ln(K / F(t))`, foll
   `SsviVolatilitySurface` interpolates the ATM total variance `theta`, so every expiry is an exact SSVI slice.
   Before the first and after the last pillar the SVI surface keeps the implied volatility flat at fixed `k`
   (`w` proportional to `t`) and the SSVI surface keeps the ATM implied volatility flat (`theta` proportional to `t`).
+- `LocalVolatilitySurface`: Dupire local volatility from the implied surface in total-variance form (Gatheral,
+  "The Volatility Surface", eq. 1.10), `sigma_loc^2 = (dw/dt) / g(k)` with `g` the butterfly function of
+  `ArbitrageChecks`, in `(t, k)` or `(t, S)` through the forward curve. `dw/dt` is `VolatilitySurface.TotalVarianceTimeDerivative`
+  (analytic for SSVI and SVI, a central difference otherwise). Calendar or butterfly arbitrage makes the value
+  floored, with the cause in `LocalVarianceEvaluation.Flags`; it is never NaN. `SsviThetaInterpolation.MonotoneCubic`
+  makes `theta_t` continuously differentiable (monotone, through the origin and the pillars, then a line of the end
+  slope) so the local volatility is continuous at the pillars; the default linear `theta_t` makes it jump there.
+- `LocalVolatilityTable.Build(local, pillarTimes)` compiles that local volatility, on the host and once per pricing, to a
+  flat array `sigma[step * nodeCount + node]`: row `i` is the step `[t_i, t_{i+1}]` evaluated at its midpoint (the surface
+  has no local volatility at `t = 0`, and the midpoint is the second-order choice for a volatility frozen over the step),
+  the nodes are uniform in `ln S` (default 1024 nodes over the forwards plus or minus 6 at-the-money standard deviations,
+  shared by every row). `Models.Concepts.LocalVolatilityGrid : IVolatility` takes that array
+  (`new LocalVolatilityGrid(table.Values, table.RowCount, table.NodeCount, table.LnSMin, table.LnSMax)`) and its
+  indexer `volatility[lnS, simId, timeIndex]` is `Numerics.UniformGridKernels.LinearFlat`: linear in `ln S`, flat beyond
+  the range, no allocation, no exception. `EquityDiffusion` reads the volatility at the log-spot of the start of the
+  step, so a local-volatility model needs no change to the diffusion kernel;
+  `Models.Diffusion.LocalVolatilityDiffusion<Rate, LogSpot, Brownian, Schedule>` is the registered `ISimulatable` for the
+  device (the drift is `r - q`, the discount rate `r`). The grid lives in `Models` and the table in `Volatility`
+  because `Models` does not reference `Volatility` (nor `Volatility` the Hybridizer runtime): the table holds plain
+  arrays and the two meet through the constructor arguments. The Euler scheme with a frozen volatility has a
+  first-order weak error: refine the steps where the smile is steep (short maturities), or extrapolate two step sizes on
+  the same Brownian path (see `Test_LocalVolatility` in the coherence tests, which reprices an SSVI surface this way).
+- `LocalVolatilityMonteCarlo` is the host-side (Hybridizer-free, so it also runs on arm64) twin of that kernel path: the same
+  table, the same `LinearFlat` lookup and the same log-Euler step, with the drift read from the surface's forward curve
+  (`ln F(t_{i+1}) / F(t_i)`, so `S / F` is a martingale on the grid). It simulates one path at a time from standard normal
+  draws that the caller supplies (pseudo-random, or scrambled Sobol with `Random.BrownianBridge`), allocation-free, and
+  `CoarsenNormals` / `CoarsenTimes` give the draws and the times of the grid with every other pillar removed, driven by the
+  same Brownian path, for the Richardson combination `2 P_fine - P_coarse`. It lives in `Volatility` rather than next to the
+  kernel because `Models` must not reference `Volatility` and `Volatility` must not reference `Random` (the draws come from the
+  caller); the coherence tests check that it reproduces `LocalVolatilityDiffusion` to 1.6e-14 in log-spot, and
+  `LocalVolatilityMonteCarloTests` reprices the SSVI surface with it (Richardson error below 0.7 bp of implied volatility).
+
+## Finite-difference PDE engines
+
+`InFine.QuantFinance.Pde` solves the Black-Scholes PDE (and, below, the Heston PDE) in `x = ln S`,
+`V_t + a V_xx + (r - q - a) V_x - r V = 0` with `a = sigma(t, S)^2 / 2`, on a non-uniform grid, backwards from the payoff to
+`t = 0`. It depends on `ClosedForm` (option type, barrier kernels), `Market` (`IYieldCurve`), `Numerics` (the tridiagonal
+solver and `Fdm1dMesher`) and `Volatility` (only for the `LocalVolatilities.FromSurface` adapter below; the dependency goes
+this way because the surface library must stay free of the pricing engines, and the engines read the surface through one
+delegate).
+
+- **Per-step core: `FdmKernels`.** Public static methods on caller-owned arrays, no allocation, no exception, no LINQ:
+  `AssembleOperator` (three-point non-uniform stencils for the tridiagonal operator, free ends closed by zero gamma in `S`,
+  Dirichlet ends as zero rows), `ThetaStep` (one theta-scheme step, `(I - theta dt L) V_new = (I + (1 - theta) dt L) V_old`, solved
+  by `TridiagonalKernels.Solve`), `InterpolateCubic` (value, slope and curvature from the four nodes around a point),
+  `ApplyDividend` (the jump `V(t-, S) = V(t+, S (1 - y) - D)` by cubic interpolation), `ProjectExercise` and `ApplyKnockOut`.
+  Nothing there reads a delegate, a curve or a list, so the batched GPU pricer below reuses the same arithmetic through the
+  offset/stride variants `AssembleOperatorStrided`, `ThetaStepStrided` and `InterpolateCubicStrided` (the methods above call them
+  with offset 0 and stride 1). The host code around them (`FdmSolver`, `TimeGrid`,
+  `FdmSetup`) builds the time levels, evaluates `sigma(t, S)` and the rates, and calls the kernels in the order of the
+  backward roll: step, discrete knock-out, dividends, exercise projection, Dirichlet values.
+- **Grid.** `PdeGrid.Create` places the nodes on `[ln S_min, ln S_max]`: with one concentration point it is exactly
+  `Fdm1dMesher.Concentrating` (Tavella-Randall, QuantLib's `Concentrating1dMesher`), with several (strike, spot, barrier) the nodes
+  equidistribute the sum of the densities that give each point's sinh map; the strike, the spot and the barrier are nodes. The
+  default bounds are `+-StandardDeviations` (5) standard deviations of `ln S_T` around the forward of the stock including the
+  dividends, widened so that the spot lies at least half a width inside each end; `MinSpot` / `MaxSpot` override them, and a
+  continuous barrier is the end of the grid on its side (`PdeOptions`).
+- **Scheme.** Theta scheme: Crank-Nicolson with two implicit half-steps (Rannacher) after the payoff and after every event
+  (dividend, monitoring date, exercise date) by default, `PdeScheme.ImplicitEuler` as an option. With the damping it is second
+  order in space and time on smooth data and Gamma is free of the Crank-Nicolson oscillations at the strike. The rates are
+  averaged over each step, `IRateFunction` being flat or the instantaneous forward of an `IYieldCurve`.
+- **Exercise.** American exercise is the projection `V = max(V, payoff)` after each step, as in QuantLib; it is first order in time
+  (the error of the default 100 steps is a few 1e-3 of the price), so the American price should be read with more steps or by
+  Richardson extrapolation. Bermudan exercise applies it on the exercise dates only.
+- **Barriers.** A continuous barrier is a Dirichlet end of the grid (rebate for a knock-out); a continuous knock-in is rolled
+  with the vanilla value at the barrier recorded on each level, so it holds with a local volatility. Discrete monitoring puts a node
+  on the barrier and knocks out the nodes beyond it on each date, the barrier node taking the average of its value and the
+  rebate (Pooley-Vetzal-Forsyth); a discrete knock-in is vanilla minus knock-out plus the discounted rebate. A dividend that
+  carries the stock through a continuous barrier counts as a hit.
+- **Dividends.** QuantLib 1.44's spot model: the quoted stock falls from `S` to `S (1 - y) - D` on the ex-date and the option pays
+  on the quoted stock; the volatility applies to that stock. The escrowed model is not implemented.
+- **Outputs.** `PdeResult`: price, delta and gamma at the spot (cubic interpolation of the nodal values in `ln S`), theta from the
+  PDE (`-(a S^2 V_SS + (r - q) S V_S - r V)` at the spot, zero in the exercise region), the whole `t = 0` solution (`Spots`, `Values`)
+  and `ValueAt(s)` for other spots.
+- **Local volatility.** `LocalVolatility` is a delegate `(t, S) -> sigma`, evaluated at the nodes on the time levels of the step,
+  which is the entry point for a Dupire surface; `LocalVolatilities.TimeDependent` is piecewise linear in time.
+  `LocalVolatilities.FromSurface(LocalVolatilitySurface, minimumTime = 1e-3)` is the adapter from the SSVI/SVI local volatility:
+  `(t, S) => surface.LocalVolatility(max(t, minimumTime), S)`. The surface needs `t > 0` and the engines evaluate the volatility on
+  the time levels of every step, the first of which is `t = 0`, so below `minimumTime` the surface is extended constantly in time.
+  That floor is the only approximation of the adapter: it biases a price by an amount of order `minimumTime / T` of the
+  local-volatility variance, and a much smaller floor is worse, not better, because the local volatility of an SSVI wing grows
+  without bound as `t -> 0` and a coarse time step then samples that spike at the very first level (measured on the
+  400 x 800 grid, the 1e-3 floor gives at most 0.2 bp of implied volatility on 0.25-3 year options with |k| <= 0.3 and 1e-5 gives up to 5 bp; the engine's
+  own `ReferenceVolatility` reads the volatility at step midpoints and is unaffected). Under the local volatility of an SSVI surface
+  with monotone cubic `theta`, European prices reproduce the SSVI implied volatilities within 0.2 bp on 400 time steps x 800 nodes
+  (`LocalVolatilitySurfaceTests`), the noise-free counterpart of the Monte Carlo repricing, and agree with QuantLib 1.44's
+  `FdBlackScholesVanillaEngine(localVol=True)` over a bicubic `BlackVarianceSurface` to within QuantLib's own interpolation error
+  (about 1e-3 of the price, see the `localvol` area of `tools/QuantLibParity`).
+- **Heston: `FdHestonVanillaEngine`.** The two-dimensional equation in `x = ln S` and `v`,
+  `u_tau = v/2 u_xx + (r - q - v/2) u_x + xi^2 v/2 u_vv + kappa (theta - v) u_v + rho xi v u_xv - r u`, solved on a tensor grid
+  (node `(i, j)` at `j * nx + i`): the spot axis is a `PdeGrid` (same domain rules as the 1D engines, with the expected average
+  variance as volatility), the variance axis runs from 0 to the largest `E[v_t] + 6 sd[v_t]` (exact moments of the square-root
+  process) and is concentrated around `v = 0` and `v0` (`FdHestonOptions.VarianceDensity`). Time stepping is ADI
+  (`HestonAdiScheme`): the operator is split in the mixed derivative `F0` (explicit, central differences in both directions), the
+  spot direction `F1` and the variance direction `F2` (implicit, each a tridiagonal system per grid line solved by
+  `TridiagonalKernels.Solve` with offset/stride on the contiguous or strided lines of the array). Default modified Craig-Sneyd with
+  `theta = 1/3`, Hundsdorfer-Verwer (`theta = 1/2 + sqrt(3)/6`), Craig-Sneyd and Douglas as options (In 't Hout and Welfert 2007;
+  Haentjens and In 't Hout 2012); the first steps after the payoff are two fully implicit half-steps of the Douglas scheme
+  (`DampingSteps`). Boundaries: the value is linear in `S` at both ends of the spot axis; at `v = 0`, which the process reaches
+  when `2 kappa theta < xi^2`, the diffusion terms vanish and the row is the convection-reaction equation with the forward
+  (upwind) difference, as in QuantLib's `FdmHestonOp`, with no condition imposed; at the top of the variance axis the second
+  derivative is dropped and the backward difference is used. The drift of the variance is centred where the cell Peclet number
+  allows and upwinded elsewhere. American exercise projects on the whole grid after every step. `HestonPdeResult` reads price,
+  delta, gamma and the variance sensitivity (vega) at `(S0, v0)` from the tensor cubic through 4 x 4 nodes.
+  Accuracy (100 notional, against the COS price with 4096 terms): second order in time and space when the Feller condition holds
+  (3e-4 at 100 steps x 400 x 100 nodes, 8e-5 at 200 x 800 x 200, the spot error being that of the 1D engine); order about 1 when it
+  is violated (1e-3 to 2e-3 at 100 x 400 x 100 for a Feller ratio 0.3 to 0.5), and about 1e-2 for a ratio of 0.08 (QuantLib's
+  engine is as far off there), because the solution is not smooth at `v = 0` and the boundary row is first order.
+
+- **Batched PDE on the GPU: `FdBlackScholesBatch` and `FdBlackScholesBatchKernels`.** Many European and American vanillas, each with
+  its own spot, strike, maturity, volatility, rate, dividend yield and type, priced by the scheme of
+  `FdBlackScholesVanillaEngine` (constant coefficients per option; no local volatility, discrete dividends or Bermudan
+  exercise). One option is one CUDA thread: the thread runs the whole backward roll (the operator assembled once, then per
+  step a copy into the implicit arrays, `ThetaStepStrided`, the American projection) and reads price, delta and gamma at the
+  spot with `InterpolateCubicStrided`; the Thomas algorithm is sequential in the node index, so the parallelism is across
+  options, not inside a system. *Layout:* the grid (`x`, `s`, `dplus`, `dminus`) and ten work arrays hold node `i` of option `j`
+  at `j + i * optionCount` (the offset and stride of `TridiagonalKernels`), so the threads of a warp touch neighbouring words at
+  every access; 14 arrays of `nodeCount * optionCount` doubles, about 22 KB per option at 200 nodes, and `HybRunner` copies them
+  both ways on each call (split a very large book into several batches). *Grid:* computed on the host per option with the
+  engine's code (`PdeGrid.Create` bisects, allocates and calls `Math.Asinh`), so the kernel and the engine solve the same
+  discrete problem. *Time levels:* regenerated in the kernel with the expressions of `TimeGrid.Create` (Rannacher half-steps
+  included). *Host and device:* `RunOnHost` runs `FdBlackScholesBatchKernels.PriceOption` as plain C# on a contiguous copy of each
+  grid (offset 0, stride 1; it matches the interleaved run bit for bit); `RunOnDevice` launches the entry point `Price` through a
+  `HybRunner` wrapper. A singular system yields NaN and a non-zero `Status` instead of an exception. On the host the batch agrees
+  with the engine to 6.4e-14 on prices of up to 80 (the engine reassembles the operator at every step with the rate
+  `(r dt) / dt`, which can differ from `r` in the last bit), so the validation chain is engine (QuantLib parity, closed forms)
+  to batch on the host to batch on the device. Europeans also match the Black-Scholes closed form within the engine's error.
+
+The references used by the tests are the Black-Scholes and barrier closed forms, QuantLib 1.44 `FdBlackScholesVanillaEngine` (European
+with dividends, American and Bermudan, the American ones on the Richardson limit), and an exact-transition quadrature written for
+the tests (`DiscreteBarrierReference`), which prices discretely monitored knock-outs with dividends without a time discretisation.
+The Heston engine is compared with the COS pricer of `ClosedForm` and with QuantLib 1.44 `FdHestonVanillaEngine` (equal grids,
+fine grids and the Richardson limit of the American price), the 1D and Heston engines also in `tools/QuantLibParity` (`pde` area).
 
 ## Portfolio risk: covariance estimation
 
@@ -419,8 +569,16 @@ the prices nor the simulation differentiate the forward curve (`theta` is only r
   caplets/floorlets as bond puts/calls, and coupon-bond options and swaptions by Jamshidian's decomposition, the critical state
   found by a bracketed Brent iteration on the monotone bond price. `HullWhite` is the validating host API on a curve given as
   `P(0, t)` and `f(0, t)` functions (an `IYieldCurve`'s methods, or a `CompiledDiscountCurve`), with caps/floors on period
-  arrays; `HullWhiteCalibrator` fits `(a, sigma)` or `sigma` alone to swaption or cap prices (Black-quoted targets available)
+  arrays; `HullWhiteCalibrator` fits `(a, sigma)` or `sigma` alone to swaption or cap prices (targets quoted by a Black volatility or by a
+  `VolatilityQuote`: lognormal, shifted lognormal or normal)
   with `Numerics.LevenbergMarquardt` on relative price errors.
+- Two curves: `HullWhite.WithForecastCurve` projects a floating index (Euribor) on a second curve while the short rate stays on the discount
+  (OIS) curve, with a deterministic ratio `rho = (F(S) / F(E)) (D(E) / D(S))` of forecast to discount forward factors per period. A Euribor coupon
+  is then worth `rho D(t, S) - D(t, E)`: caplets are `(1 + tau K)` bond puts of strike `rho / (1 + tau K)` (`CapletWithBasis`), and a swaption is
+  the option on a signed bond portfolio, priced by Jamshidian's decomposition with signed weights (`BondPortfolioOption`: unique root of
+  `sum w_j P(T_e, t_j; x)`, one Black-76 term per time, numeraire the earliest bond). The `Index*` methods and the `IndexSwaption` / `IndexCap`
+  targets are these; the single-curve methods are unchanged and are the `rho = 1` case. QuantLib 1.44's Jamshidian and analytic cap engines
+  always use `rho = 1`: see `tools/QuantLibParity` (`hwdual`).
 - Monte Carlo (`Models`): `CompiledHullWhite` reduces the model on a grid (starting at 0) to flat arrays. `(x(t_{k+1}),
   int_{t_k}^{t_{k+1}} x ds)` given `x(t_k)` is Gaussian with known means, variances and covariance `sigma^2 B(dt)^2 / 2`, so each step
   is drawn exactly from two independent normals through the 2x2 Cholesky factor (`HullWhiteStep`). The discount factor
@@ -471,6 +629,17 @@ paths it works backwards in time: it regresses the discounted continuation cash 
 payoff exceeds the fitted continuation value. The sums needed for the regression are accumulated through the
 executor's reductions, so the algorithm is the same on every executor. American call and put cash-flow sources
 are included. The 2016 benchmark material is under `research/`.
+
+`MultiFactorLongstaffSchwartz` is the host-side generalisation to several state variables and assets (CPU only; the GPU path stays
+on the quadratic univariate regressor). The regression basis is `PolynomialBasis` (monomials of total degree at most p in the
+spots, optionally plus the exercise value), fitted per exercise date on the in-the-money paths by Householder QR
+(`MultiFactorRegressor`, variables standardised by default so that spots of order 100 do not ruin the conditioning). Paths are a
+`MultiAssetPaths` (structure-of-arrays, asset d at date t in column `t * D + d`), simulated by
+`MultiAssetPaths.SimulateBlackScholes` with `CorrelatedLogNormalMath` and `CholeskyCorrelation`; the exercise value is an
+`IMultiAssetCashFlowSource` (`MaxCallCashFlow`, `BasketCashFlow`). `Train` then `Value` on independent paths gives a low-biased
+estimate; `Price` is the original in-sample estimator. A GPU version would reduce the Gram matrix and right-hand side of a
+fixed-maximum-size basis the way `QuadraticUnivariateRegressorStruct` reduces its 3 x 3 system, with the conditioning cost of the
+normal equations.
 
 ## Excel add-in
 

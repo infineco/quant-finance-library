@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\InFine.QuantFinance.Market\InFine.QuantFinance.Market.csproj" />
+    <ProjectReference Include="..\..\InFine.QuantFinance.ClosedForm\InFine.QuantFinance.ClosedForm.csproj" />
   </ItemGroup>
 
 </Project>

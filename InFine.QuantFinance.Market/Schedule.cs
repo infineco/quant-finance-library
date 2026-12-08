@@ -105,13 +105,16 @@ namespace InFine.QuantFinance.Market
         }
 
         // Unadjusted ICMA reference period of a period: itself when regular, else the notional regular period adjacent to
-        // the stub, on the side where the grid continues (a front stub is anchored on its end, any other stub on its start).
+        // the stub, on the side where the grid continues: a front stub, and an interior stub of a Backward schedule (between an
+        // explicit first date and the backward grid), are anchored on their end; any other stub on its start.
         private (DateOnly Start, DateOnly End) ReferencePeriod(int index)
         {
             var start = _unadjusted[index];
             var end = _unadjusted[index + 1];
             if (_regular[index]) return (start, end);
-            var anchorAtEnd = index == 0 && (PeriodCount > 1 || Rule == DateGenerationRule.Backward);
+            var anchorAtEnd = index == 0
+                ? PeriodCount > 1 || Rule == DateGenerationRule.Backward
+                : Rule == DateGenerationRule.Backward && index < PeriodCount - 1;
             return anchorAtEnd
                 ? (ScheduleBuilder.Shift(Tenor!.Value, Rule, _endOfMonth, end, -1), end)
                 : (start, ScheduleBuilder.Shift(Tenor!.Value, Rule, _endOfMonth, start, +1));
