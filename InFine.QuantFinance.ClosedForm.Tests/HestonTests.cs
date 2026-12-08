@@ -63,12 +63,15 @@ namespace InFine.QuantFinance.ClosedForm.Tests
         {
             // maturity, terms, v0, kappa, theta, xi, rho
             var d = new TheoryData<double, double, double, double, double, double, double>();
-            d.Add(1.0, 512, 0.0175, 1.5768, 0.0398, 0.5751, -0.5711);   // Fang-Oosterlee (default N)
+            d.Add(1.0, 512, 0.0175, 1.5768, 0.0398, 0.5751, -0.5711);   // Fang-Oosterlee
             d.Add(10.0, 512, 0.0175, 1.5768, 0.0398, 0.5751, -0.5711);
             d.Add(0.25, 512, 0.0175, 1.5768, 0.0398, 0.5751, -0.5711);  // short expiry: slowly decaying phi
             d.Add(0.5, 256, 0.04, 2.0, 0.04, 0.3, -0.7);                 // Feller satisfied
             d.Add(1.0, 256, 0.03, 3.0, 0.05, 0.4, 0.5);                  // positive correlation
             d.Add(2.0, 8192, 0.09, 0.5, 0.06, 1.0, -0.9);                // strong skew, large vol of vol: needs many terms
+            // The default N must cover that case too (it did not at N = 512: errors up to 1.2% against QuantLib 1.44).
+            d.Add(2.0, HestonKernels.DefaultTerms, 0.09, 0.5, 0.06, 1.0, -0.9);
+            d.Add(10.0, HestonKernels.DefaultTerms, 0.09, 0.5, 0.06, 1.0, -0.9);
             return d;
         }
 

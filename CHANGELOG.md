@@ -34,6 +34,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Heston COS default of 4096 cosine terms instead of 512** (`ClosedForm`). With large vol of vol and strong correlation
+  (xi = 1, rho = -0.9, Feller condition violated) 512 terms left errors up to 1.2% of the price against QuantLib 1.44
+  `AnalyticHestonEngine`, and `HestonCalibrator` used the same default, so a calibration crossing that region priced with
+  that error. `HestonKernels.DefaultTerms` is now 4096 (below 1e-8 absolute, forward 100, from T = 0.25 to 10 on that
+  case). A price costs 8 times more: pass `terms: 512` (or `HestonCalibrationOptions.Terms = 512`) to keep the former speed
+  on mild parameter sets, where 512 terms already give 1e-9. The GPU benchmark keeps N = 512 so that its published
+  timings stay comparable.
 - **`Risk.Backtesting` is now `Risk.VarBacktest`.** The old name clashed with the `InFine.QuantFinance.Backtesting`
   namespace and did not resolve in code referencing both packages. `Backtesting` remains as an obsolete forwarder.
 

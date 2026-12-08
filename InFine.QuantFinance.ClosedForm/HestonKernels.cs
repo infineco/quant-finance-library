@@ -48,10 +48,11 @@ namespace InFine.QuantFinance.ClosedForm
     /// </para>
     /// <para>
     /// The error decays exponentially in N down to the truncation floor. With the defaults (L = 12,
-    /// N = <see cref="DefaultTerms"/> = 512) it is below 1e-9 absolute (forward 100) on the Fang-Oosterlee
-    /// cases from T = 0.25 to T = 10 and below 1e-12 on milder parameter sets; N = 256 gives about 1e-7. Large vol of
-    /// vol with strong correlation over long horizons (xi = 1, rho = -0.9, T = 2) has a very peaked, fat-tailed
-    /// density and needs several thousand terms for 1e-7: increase N there.
+    /// N = <see cref="DefaultTerms"/> = 4096) it is below 1e-8 absolute (forward 100) from T = 0.25 to T = 10 even for
+    /// large vol of vol with strong correlation (xi = 1, rho = -0.9, Feller condition violated), whose very peaked,
+    /// fat-tailed density needs several thousand terms: at N = 512 that case was off by up to 1% of the price. Milder
+    /// parameter sets converge much faster (N = 512 gives 1e-9 on the Fang-Oosterlee cases, N = 256 about 1e-7), so a
+    /// caller pricing in bulk on such sets can pass a smaller N: the cost is linear in N.
     /// </para>
     /// <para>
     /// Degenerate inputs are not checked here (the host API <see cref="Heston"/> validates): kappa must be positive,
@@ -63,7 +64,7 @@ namespace InFine.QuantFinance.ClosedForm
     public sealed class HestonKernels
     {
         /// <summary>Default number of cosine terms N.</summary>
-        public const int DefaultTerms = 512;
+        public const int DefaultTerms = 4096;
 
         /// <summary>Default truncation-range half width L, in standard deviations of ln(S_T / F).</summary>
         public const double DefaultTruncationWidth = 12.0;
