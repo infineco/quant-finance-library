@@ -136,7 +136,7 @@ def run(h, rec):
     inp["hw_cal"] = [dict(market=hw_swaption(*hw_cal_true, *o)) for o in swaption_objs]
 
     # ------------------------------------------------------------ Monte Carlo (single / multi asset, GBM)
-    mc = dict(S=100.0, r=0.03, q=0.01, vol=0.25, paths=200000)
+    mc = dict(S=100.0, r=0.03, q=0.01, vol=0.25, paths=200000, knownSum=380.0, knownCount=4)
     monthly_days = [round(365 * k / 12) for k in range(1, 13)]
     inp["mc"] = dict(mc, daily=[d / 365.0 for d in range(0, 366)], monthly=[0.0] + [d / 365.0 for d in monthly_days],
                      var_grid=[k / 252.0 for k in range(0, 253)])
@@ -234,6 +234,14 @@ def run(h, rec):
     ari.setPricingEngine(ql.MCDiscreteArithmeticAPEngine(proc, "pseudorandom", False, True, True, 0, 0.0005, 2000000, 42))
     mc_row("MC arithmetic Asian (12 fixings)", "call K=100 vs MCDiscreteArithmeticAPEngine (control variate)", "asian_ari",
            ari.NPV(), ari.errorEstimate())
+
+    for sign, kind in [(1, ql.Option.Call), (-1, ql.Option.Put)]:
+        seasoned = ql.DiscreteAveragingAsianOption(ql.Average.Arithmetic, mc["knownSum"], mc["knownCount"],
+                                                   fix_dates, ql.PlainVanillaPayoff(kind, 100.0), eu)
+        # Plain arithmetic payoffs on both sides. Use independent seeded paths and combine standard errors.
+        seasoned.setPricingEngine(ql.MCDiscreteArithmeticAPEngine(proc, "pseudorandom", requiredSamples=mc["paths"], seed=42))
+        mc_row("MC seasoned arithmetic Asian (4 known, 12 future)", f"sign={sign} K=100 sum={mc['knownSum']}",
+               f"asian_seasoned_{sign}", seasoned.NPV(), seasoned.errorEstimate())
 
     for key, btype, K, H, reb, typ in [("bar_doc", ql.Barrier.DownOut, 100.0, 85.0, 0.0, ql.Option.Call),
                                        ("bar_uip", ql.Barrier.UpIn, 100.0, 120.0, 0.0, ql.Option.Put),

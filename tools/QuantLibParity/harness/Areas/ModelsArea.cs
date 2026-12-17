@@ -145,6 +145,11 @@ namespace InFine.QuantFinance.QuantLibParity
                 var monthly = Arr(mc["monthly"]!); var fix = Enumerable.Range(1, 12).ToArray();
                 mo["asian_geo"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly, p => dfT * AsianMath.PathPayoff(p, fix, 12, 1, true, false, 100.0)));
                 mo["asian_ari"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly, p => dfT * AsianMath.PathPayoff(p, fix, 12, 1, false, false, 100.0)));
+                double knownSum = (double)mc["knownSum"]!;
+                int knownCount = (int)mc["knownCount"]!;
+                foreach (int sign in new[] { 1, -1 })
+                    mo[$"asian_seasoned_{sign}"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly,
+                        p => dfT * SeasonedAsianMath.PathPayoff(p, fix, knownSum, knownCount, 100.0, sign)));
                 var daily = Arr(mc["daily"]!); var mon = Enumerable.Range(1, 365).ToArray();
                 var disc = daily.Select(t => Math.Exp(-r * t)).ToArray();
                 mo["bar_doc"] = Stat(RunMc(N, s0, v1, q1, one, r, daily, p => BarrierMath.PathPremium(p, daily, disc, mon, 365, 1, false, false, 100.0, 85.0, 0.0, vol, BarrierMonitoring.BridgeProbability, null)));
