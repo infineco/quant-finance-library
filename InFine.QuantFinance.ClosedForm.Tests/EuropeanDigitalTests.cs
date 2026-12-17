@@ -19,36 +19,36 @@ namespace InFine.QuantFinance.ClosedForm.Tests
         {
             const double spot = 100, payout = 7.5;
             foreach (double strike in new[] { 20.0, 99.999999, 100, 100.000001, 300 })
-            foreach (var (t, r, q, vol) in new[] {
+                foreach (var (t, r, q, vol) in new[] {
                 (1.0 / 365, -0.01, 0.02, 0.12), (0.75, 0.04, 0.0, 0.25), (5.0, -0.02, 0.035, 0.4) })
-            {
-                double cc = EuropeanDigital.CashOrNothing(OptionType.Call, spot, strike, t, r, q, vol, payout);
-                double cp = EuropeanDigital.CashOrNothing(OptionType.Put, spot, strike, t, r, q, vol, payout);
-                double ac = EuropeanDigital.AssetOrNothing(OptionType.Call, spot, strike, t, r, q, vol);
-                double ap = EuropeanDigital.AssetOrNothing(OptionType.Put, spot, strike, t, r, q, vol);
+                {
+                    double cc = EuropeanDigital.CashOrNothing(OptionType.Call, spot, strike, t, r, q, vol, payout);
+                    double cp = EuropeanDigital.CashOrNothing(OptionType.Put, spot, strike, t, r, q, vol, payout);
+                    double ac = EuropeanDigital.AssetOrNothing(OptionType.Call, spot, strike, t, r, q, vol);
+                    double ap = EuropeanDigital.AssetOrNothing(OptionType.Put, spot, strike, t, r, q, vol);
 
-                Close(payout * Math.Exp(-r * t), cc + cp);
-                Close(spot * Math.Exp(-q * t), ac + ap);
-                Close(BlackScholes.Price(OptionType.Call, spot, strike, t, r, q, vol), ac - strike * cc / payout);
-                Close(BlackScholes.Price(OptionType.Put, spot, strike, t, r, q, vol), strike * cp / payout - ap);
-            }
+                    Close(payout * Math.Exp(-r * t), cc + cp);
+                    Close(spot * Math.Exp(-q * t), ac + ap);
+                    Close(BlackScholes.Price(OptionType.Call, spot, strike, t, r, q, vol), ac - strike * cc / payout);
+                    Close(BlackScholes.Price(OptionType.Put, spot, strike, t, r, q, vol), strike * cp / payout - ap);
+                }
         }
 
         [Fact]
         public void UnitCashMatchesConvergedVanillaStrikeSpread()
         {
             foreach (var type in new[] { OptionType.Call, OptionType.Put })
-            foreach (double strike in new[] { 80.0, 100, 115 })
-            {
-                double Price(double k) => BlackScholes.Price(type, 100, k, 0.75, -0.01, 0.02, 0.25);
-                double Spread(double h) => (int)type * (Price(strike - h) - Price(strike + h)) / (2 * h);
-                // The centred spread has O(h^2) bias. Richardson cancels it. Check another halving
-                // before comparing prices. 2e-10 absolute allows for cancellation in the differences.
-                double Estimate(double h) => (4 * Spread(h / 2) - Spread(h)) / 3;
-                double refined = Estimate(0.05);
-                Close(Estimate(0.1), refined, 2e-10);
-                Close(refined, EuropeanDigital.CashOrNothing(type, 100, strike, 0.75, -0.01, 0.02, 0.25, 1), 2e-10);
-            }
+                foreach (double strike in new[] { 80.0, 100, 115 })
+                {
+                    double Price(double k) => BlackScholes.Price(type, 100, k, 0.75, -0.01, 0.02, 0.25);
+                    double Spread(double h) => (int)type * (Price(strike - h) - Price(strike + h)) / (2 * h);
+                    // The centred spread has O(h^2) bias. Richardson cancels it. Check another halving
+                    // before comparing prices. 2e-10 absolute allows for cancellation in the differences.
+                    double Estimate(double h) => (4 * Spread(h / 2) - Spread(h)) / 3;
+                    double refined = Estimate(0.05);
+                    Close(Estimate(0.1), refined, 2e-10);
+                    Close(refined, EuropeanDigital.CashOrNothing(type, 100, strike, 0.75, -0.01, 0.02, 0.25, 1), 2e-10);
+                }
         }
 
         [Fact]
@@ -95,19 +95,19 @@ namespace InFine.QuantFinance.ClosedForm.Tests
         {
             // Same arithmetic on the same host, so no tolerance is needed.
             foreach (var type in new[] { OptionType.Call, OptionType.Put })
-            foreach (double spot in new[] { 0.0, 40, 100, 160 })
-            foreach (double t in new[] { 0.0, 0.25, 2 })
-            foreach (double vol in new[] { 0.0, 0.3 })
-            {
-                Assert.Equal(EuropeanDigitalKernels.AssetOrNothing((int)type, spot, 100, t, -0.02, 0.01, vol),
-                    EuropeanDigital.AssetOrNothing(type, spot, 100, t, -0.02, 0.01, vol));
-                foreach (double payout in new[] { 0.0, 1, 12.5 })
-                {
-                    double cash = EuropeanDigital.CashOrNothing(type, spot, 100, t, -0.02, 0.01, vol, payout);
-                    Assert.Equal(EuropeanDigitalKernels.CashOrNothing((int)type, spot, 100, t, -0.02, 0.01, vol, payout), cash);
-                    if (payout == 0) Assert.Equal(0.0, cash);
-                }
-            }
+                foreach (double spot in new[] { 0.0, 40, 100, 160 })
+                    foreach (double t in new[] { 0.0, 0.25, 2 })
+                        foreach (double vol in new[] { 0.0, 0.3 })
+                        {
+                            Assert.Equal(EuropeanDigitalKernels.AssetOrNothing((int)type, spot, 100, t, -0.02, 0.01, vol),
+                                EuropeanDigital.AssetOrNothing(type, spot, 100, t, -0.02, 0.01, vol));
+                            foreach (double payout in new[] { 0.0, 1, 12.5 })
+                            {
+                                double cash = EuropeanDigital.CashOrNothing(type, spot, 100, t, -0.02, 0.01, vol, payout);
+                                Assert.Equal(EuropeanDigitalKernels.CashOrNothing((int)type, spot, 100, t, -0.02, 0.01, vol, payout), cash);
+                                if (payout == 0) Assert.Equal(0.0, cash);
+                            }
+                        }
         }
 
         [Fact]
