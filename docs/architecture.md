@@ -532,9 +532,13 @@ generator so that results do not depend on the .NET version. The log-likelihood 
 
 ## Backtesting
 
-`InFine.QuantFinance.Backtesting` is host-side apart from `BacktestKernels` and builds on `Portfolio`, `Risk`, `TimeSeries` and
-`Random` (Philox).
+`InFine.QuantFinance.Backtesting` builds on `Portfolio`, `Risk`, `TimeSeries`, `Random` (Philox) and `ClosedForm`.
+Its two kernel classes are `BacktestKernels` and `DeltaHedgeKernels`.
 
+- `DeltaHedge` tracks cash and shares for a written European option on an equally spaced ex-dividend spot grid.
+  Its single-path ledger and batch simulation share the same funding, dividend, trade and settlement arithmetic.
+  The [discrete hedge example](https://github.com/infineco/quant-finance-library/tree/develop/samples/DiscreteDeltaHedge)
+  compares three grids using the same daily increments.
 - Data: `ReturnPanel` holds T x N simple returns with the end date of each period (`DateOnly`) and an optional per-period cash
   return; `FromPrices` builds it from (T+1) x N prices. It is immutable and copies its inputs.
 - No look-ahead: the decision for period `t` is taken at the close of period `t - 1` and earns row `t`. An `IStrategy` receives a
