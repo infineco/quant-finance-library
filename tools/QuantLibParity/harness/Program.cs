@@ -16,6 +16,7 @@ namespace InFine.QuantFinance.QuantLibParity
         private static readonly Dictionary<string, Action<AreaArgs>> Areas = new Dictionary<string, Action<AreaArgs>>
         {
             ["closedform"] = ClosedFormArea.Run,
+            ["digitals"] = EuropeanDigitalsArea.Run,
             ["market"] = MarketArea.Run,
             ["overnight"] = OvernightArea.Run,
             ["ois"] = OisArea.Run,
