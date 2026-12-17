@@ -95,3 +95,6 @@ tools/QuantLibParity/out/
 __pycache__/
 *.pyc
 .venv/
+
+# Local FinancePy comparisons and shared path fixtures
+tools/FinancePyParity/out/

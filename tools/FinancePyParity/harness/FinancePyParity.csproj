@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../InFine.QuantFinance.Backtesting/InFine.QuantFinance.Backtesting.csproj" />
+    <ProjectReference Include="../../../InFine.QuantFinance.ClosedForm/InFine.QuantFinance.ClosedForm.csproj" />
+    <ProjectReference Include="../../../InFine.QuantFinance.Market/InFine.QuantFinance.Market.csproj" />
+    <ProjectReference Include="../../../InFine.QuantFinance.Payoffs/InFine.QuantFinance.Payoffs.csproj" />
+    <ProjectReference Include="../../../InFine.QuantFinance.Volatility/InFine.QuantFinance.Volatility.csproj" />
+  </ItemGroup>
+</Project>
