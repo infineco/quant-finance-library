@@ -21,7 +21,7 @@ namespace InFine.QuantFinance.Market
 
     /// <summary>Currency relative to an explicitly oriented FX pair.</summary>
     public enum FxCurrency { Base, Quote }
-    /// <summary>Signed call/put delta; premium adjustment subtracts domestic PV divided by cash spot.</summary>
+    /// <summary>Signed call/put delta; spot premium adjustment subtracts domestic PV divided by quoted spot.</summary>
     public enum FxDeltaConvention { Spot, Forward, PremiumAdjustedSpot, PremiumAdjustedForward }
     /// <summary>ATM forward or delta-neutral straddle, using the selected delta convention.</summary>
     public enum FxAtmConvention { Forward, DeltaNeutral }
