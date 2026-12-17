@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>InFine.QuantFinance.Samples</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../InFine.QuantFinance.Volatility/InFine.QuantFinance.Volatility.csproj" />
+    <ProjectReference Include="../../InFine.QuantFinance.Payoffs/InFine.QuantFinance.Payoffs.csproj" />
+  </ItemGroup>
+</Project>
