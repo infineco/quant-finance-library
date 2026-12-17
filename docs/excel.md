@@ -125,6 +125,7 @@ unit of rate. See `OptionGreeks` in `InFine.QuantFinance.ClosedForm` for the ful
 | `QF.CURVE.BOOTSTRAP(name, refDate, instrumentTypes, tenors, quotes, [interpolation], [calendar])` | Handle of a discount curve bootstrapped from the quotes. |
 | `QF.CURVE.DF(handle, date)` | Discount factor from the reference date to `date`. |
 | `QF.CURVE.ZERO(handle, date, [compounding])` | Zero rate to `date` (`Continuous` default, `Annual`, `Simple`). |
+| `QF.SWAP.CASHFLOWS(discount, start, end, fixedRate, notional, direction, [forecast], [spread])` | [Signed EUR swap coupons and present values](swap-cash-flow-report.md) with headers. |
 
 `QF.CURVE.BOOTSTRAP` takes three ranges of equal length: instrument types (`DEPOSIT`, `FRA`, `SWAP`), tenors
 (`3M`, `5Y`; `3x6` for a FRA starting in 3 months and ending in 6) and quoted rates as decimals. `refDate` is the trade
