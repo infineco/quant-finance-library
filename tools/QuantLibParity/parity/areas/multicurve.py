@@ -127,9 +127,11 @@ def run(h, rec):
         label = f"{c['trade']} {interp}, {len(c['euribor'])} Euribor 6M quotes on a {len(c['estr'])}-quote EStr curve"
 
         # ---- exogenous discount curve
+        quotes = []
         eh = []
         for q in c["estr"]:
-            qh = ql.QuoteHandle(ql.SimpleQuote(q["rate"]))
+            quotes.append(ql.SimpleQuote(q["rate"]))
+            qh = ql.QuoteHandle(quotes[-1])
             if q["kind"] == "deposit":
                 eh.append(ql.DepositRateHelper(qh, ql.Period(q["tenor"]), 0, TARGET, ql.Following, False, ql.Actual360()))
             else:
@@ -145,7 +147,8 @@ def run(h, rec):
         euribor = ql.Euribor6M()
         helpers = []
         for q in c["euribor"]:
-            qh = ql.QuoteHandle(ql.SimpleQuote(q["rate"]))
+            quotes.append(ql.SimpleQuote(q["rate"]))
+            qh = ql.QuoteHandle(quotes[-1])
             if q["kind"] == "deposit":
                 helpers.append(ql.DepositRateHelper(qh, euribor))
             elif q["kind"] == "fra":
@@ -185,6 +188,7 @@ def run(h, rec):
         wp = wn = wf = wa = 0.0
         n_bad_dates = 0
         bad_examples = []
+        swaps = []
         for o, offc in zip(r["off"], c["offSwaps"]):
             fwd = ql.Period(offc["forward"])
             s = ql.MakeVanillaSwap(ql.Period(offc["tenor"]), idx, 0.03, fwd, nominal=1e6, pricingEngine=engine,
@@ -194,6 +198,7 @@ def run(h, rec):
                                    fixedLegTerminationDateConvention=ql.ModifiedFollowing,
                                    floatingLegTerminationDateConvention=ql.ModifiedFollowing,
                                    fixedLegEndOfMonth=False, floatingLegEndOfMonth=False)
+            swaps.append(s)
             qd_ = dict(start=ds(s.startDate()), end=ds(s.maturityDate()),
                        fixedPeriods=[[ds(x.accrualStartDate()), ds(x.accrualEndDate())] for x in map(ql.as_fixed_rate_coupon, s.fixedLeg())],
                        floatingPeriods=[[ds(x.accrualStartDate()), ds(x.accrualEndDate())] for x in map(ql.as_floating_rate_coupon, s.floatingLeg())])
@@ -216,6 +221,22 @@ def run(h, rec):
                 status=_tol(wf, 1e-11, 1e-9))
         rec.add(PRICE, f"{label}: fixed-leg annuity (discounted on EStr) of the same swaps", f"max rel d={wa:.2e}", "", eng,
                 status=_tol(wa, 1e-11, 1e-9))
+
+        # Each SimpleQuote notifies its helpers, invalidating the affected QuantLib curves.
+        assert len(r["quoteDv01"]) == len(quotes)
+        worst = 0.0
+        for quote, row in zip(quotes, r["quoteDv01"]):
+            assert len(row) == len(swaps)
+            rate = quote.value()
+            quote.setValue(rate + 1e-4)
+            up = [s.NPV() for s in swaps]
+            quote.setValue(rate - 1e-4)
+            down = [s.NPV() for s in swaps]
+            quote.setValue(rate)
+            worst = max(worst, max(abs(value - (u - d) / 2) for value, u, d in zip(row, up, down)))
+        rec.add("Market quote DV01", f"{label}: {len(quotes)} buckets on {len(swaps)} swaps",
+                f"max EUR/bp d={worst:.2e}", "", "Central +/-1 bp. Absolute 1e-4 EUR/bp on EUR 1m allows for bootstrap "
+                "roundoff in two NPVs, including buckets near zero.", status=_tol(worst, 1e-8, 1e-4))
 
         # ---- Euribor 3M curve from 3M-versus-6M basis swaps (IborIborBasisSwapRateHelper, spread on the bootstrapped 3M index)
         b = r["basis"]
