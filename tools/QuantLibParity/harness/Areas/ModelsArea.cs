@@ -9,6 +9,7 @@ using InFine.QuantFinance.Models.Concepts;
 using InFine.QuantFinance.Models.Diffusion;
 using InFine.QuantFinance.Payoffs.Equity;
 using InFine.QuantFinance.Random.DotNet;
+using InFine.QuantFinance.Volatility;
 
 namespace InFine.QuantFinance.QuantLibParity
 {
@@ -156,6 +157,13 @@ namespace InFine.QuantFinance.QuantLibParity
                 mo["lb_float_raw"] = Stat(RunMc(N, s0, v1, q1, one, r, daily, p => dfT * LookbackMath.PathPayoff(p, mon, 365, true, 1, 0.0, 0.0, 1.0)));
                 var vg = Arr(mc["var_grid"]!);
                 mo["varswap"] = Stat(RunMc(N, s0, v1, q1, one, r, vg, p => VarianceSwapMath.RealisedVariance(p, 252, 252.0, 0.0, 0.0)));
+
+                // Continuous strip, q = 0 to match QuantLib's log-contract convention.
+                double forward = S / dfT;
+                var flat = new SviVolatilitySurface(new ConstantForwardCurve(forward), new[] { 1.0 },
+                    new[] { new SviRawParameters(vol * vol, 0, 0, 0, 1) });
+                var strikes = ArbitrageChecks.Grid(-2, 2, 4001).Select(k => forward * Math.Exp(k)).ToArray();
+                output["variance_strip"] = VarianceSwapReplication.Replicate(flat, 1.0, dfT, strikes).FairVariance;
 
                 var B = input["basket"]!; var bS = Arr(B["S"]!); var bw = Arr(B["w"]!); double rho = (double)B["rho"]!;
                 var bc = new double[3, 3]; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) bc[i, j] = i == j ? 1 : rho;
