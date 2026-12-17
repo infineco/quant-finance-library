@@ -39,6 +39,16 @@ namespace InFine.QuantFinance.QuantLibParity
                 double iv = ImpliedVolatility.BlackScholes(c.S, c.K, T, c.r, c.q, p, OT(c.s));
                 Emit("bs_iv", new { c.s, c.S, c.K, c.days, c.r, c.q, c.vol }, new { price = p, iv });
             }
+            // Compensated Merton jumps, including a mean count beyond exp(-lambda*T) underflow.
+            foreach (var jumps in new[] { new MertonJumpParameters(1.7, -0.14, 0.28), new MertonJumpParameters(1000, 0.003, 0.012) })
+                foreach (double T in new[] { 0.25, 1.0 })
+                    foreach (double K in new[] { 80.0, 100, 125 })
+                        foreach (int s in new[] { 1, -1 })
+                        {
+                            var result = MertonJumpDiffusion.Price(OT(s), 100, K, T, 0.03, 0.01, 0.2, jumps);
+                            if (!result.Converged) throw new InvalidOperationException("Merton tail budget exhausted.");
+                            Emit("merton", new { s, K, T, jumps.Intensity, jumps.LogMean, jumps.LogVolatility }, new { result.Price });
+                        }
             // --- Black-76
             var b76 = new (int s, double F, double K, int days, double r, double vol)[] {
               (1,100,100,365,0.03,0.2), (-1,50,55,182,0.01,0.35), (1,0.03,0.025,3650,0.02,0.25) };
