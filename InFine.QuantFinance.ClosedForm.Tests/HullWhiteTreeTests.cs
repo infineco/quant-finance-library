@@ -24,6 +24,15 @@ namespace InFine.QuantFinance.ClosedForm.Tests
                     var p = tree.Transition(i, j);
                     Assert.InRange(p.Down, 0, 1); Assert.InRange(p.Middle, 0, 1); Assert.InRange(p.Up, 0, 1);
                     Assert.InRange(Math.Abs(p.Down + p.Middle + p.Up - 1), 0, 2e-16);
+                    double mean = p.Middle * tree.State(i + 1, p.Center);
+                    double second = p.Middle * Math.Pow(tree.State(i + 1, p.Center), 2);
+                    if (p.Down > 0) { mean += p.Down * tree.State(i + 1, p.Center - 1); second += p.Down * Math.Pow(tree.State(i + 1, p.Center - 1), 2); }
+                    if (p.Up > 0) { mean += p.Up * tree.State(i + 1, p.Center + 1); second += p.Up * Math.Pow(tree.State(i + 1, p.Center + 1), 2); }
+                    double dt = tree.Time(i + 1) - tree.Time(i);
+                    double expectedMean = tree.State(i, j) * Math.Exp(-a * dt);
+                    double variance = sigma * sigma * (a == 0 ? dt : (1 - Math.Exp(-2 * a * dt)) / (2 * a));
+                    Assert.InRange(Math.Abs(mean - expectedMean), 0, 1e-14);
+                    Assert.InRange(Math.Abs(second - mean * mean - variance), 0, 1e-14);
                 }
             }
             foreach (double t in new[] { 0.37, 1.13, 2.0 })
