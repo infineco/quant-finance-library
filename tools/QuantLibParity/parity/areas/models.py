@@ -285,6 +285,15 @@ def run(h, rec):
     mc_row("MC variance swap (252 steps, AF=252)", "expected realised variance vs sigma^2 + mu^2*dt exact", "varswap",
            mc["vol"] ** 2 + (mc["r"] - mc["q"] - 0.5 * mc["vol"] ** 2) ** 2 / 252.0)
 
+    # Compare continuous strikes on independently refined grids, away from the dividend convention above.
+    step = 0.05
+    strip = ql.VarianceSwap(ql.Position.Long, 0.04, 1.0, TODAY, mat)
+    strip.setPricingEngine(ql.ReplicatingVarianceSwapEngine(p0, step, [mc["S"] + step * i for i in range(10001)],
+                                                            [mc["S"] - step * i for i in range(1981)]))
+    rec.add("Variance swap replication", "flat, one year, q=0", inf["variance_strip"], strip.variance(),
+            note="Quadrature error: log spacing 0.001 around the forward vs QuantLib strike spacing 0.05 around spot. "
+                 f"Exact continuous variance is {mc['vol'] ** 2}.")
+
     # basket (arithmetic, 3 assets)
     B = inp["basket"]
     procs = [bsm(B["S"][i], B["r"], B["q"][i], B["vol"][i]) for i in range(3)]

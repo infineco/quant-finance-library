@@ -70,22 +70,25 @@ namespace InFine.QuantFinance.QuantLibParity
                 var interp = Interp(c.GetProperty("interp").GetString()!);
 
                 // ---- the exogenous discount curve: single-curve OIS bootstrap
-                var ois = new PiecewiseYieldCurveBuilder(trade, DayCounter.Actual365Fixed).WithInterpolation(interp);
+                var ois = new List<RateQuote>();
                 foreach (var q in c.GetProperty("estr").EnumerateArray())
                 {
                     var tenor = Period.Parse(q.GetProperty("tenor").GetString()!);
                     ICurveInstrument inst = q.GetProperty("kind").GetString() == "deposit"
                         ? Deposit.FromTenor(trade, tenor, estrIndex.FixingCalendar, 0, BusinessDayConvention.Following)
                         : OisSwap.FromTenor(trade, tenor, estrIndex, conv);
-                    ois.Add(inst, q.GetProperty("rate").GetDouble());
+                    ois.Add(new(tenor.ToString(), inst, q.GetProperty("rate").GetDouble()));
                 }
-                var estr = ois.Build();
+                var discount = new QuoteCurve("EStr", DayCounter.Actual365Fixed, interp, ois);
+                var estr = discount.Bootstrap(trade).Curve;
 
                 // ---- the Euribor 6M forecast curve, discounted on the OIS curve
-                var builder = new PiecewiseYieldCurveBuilder(trade, DayCounter.Actual365Fixed).WithInterpolation(interp).WithDiscountCurve(estr);
+                var quotes = new List<RateQuote>();
                 foreach (var q in c.GetProperty("euribor").EnumerateArray())
-                    builder.Add(EuriborInstrument(trade, q), q.GetProperty("rate").GetDouble());
-                var res = builder.Bootstrap();
+                    quotes.Add(new(q.GetProperty("kind").GetString() + " " + q.GetProperty("tenor").GetString(),
+                        EuriborInstrument(trade, q), q.GetProperty("rate").GetDouble()));
+                var forecast = new QuoteCurve("Euribor", DayCounter.Actual365Fixed, interp, quotes);
+                var res = forecast.Bootstrap(trade, estr);
                 var curve = res.Curve;
 
                 var grid = Enumerable.Range(1, 600).Select(i => trade.AddMonths(i)).Where(d => curve.TimeFromReference(d) <= curve.MaxPillarTime).ToArray();
@@ -96,11 +99,13 @@ namespace InFine.QuantFinance.QuantLibParity
                     .ToArray();
 
                 var off = new List<object>();
+                var trades = new List<QuoteRiskTrade>();
                 foreach (var o in c.GetProperty("offSwaps").EnumerateArray())
                 {
                     var tenor = Period.Parse(o.GetProperty("tenor").GetString()!);
                     var forward = Period.Parse(o.GetProperty("forward").GetString()!);
                     var swap = VanillaSwap.FromForwardTenor(trade, forward, tenor, SwapConventions.EurSixMonth, 0.03, 0.0, 1_000_000);
+                    trades.Add(new($"{forward}x{tenor}", forecast.Label, swap.Npv));
                     off.Add(new
                     {
                         par = swap.ParRate(estr, curve),
@@ -149,8 +154,10 @@ namespace InFine.QuantFinance.QuantLibParity
                     });
                 }
 
+                var risk = QuoteRiskReport.Calculate(trade, discount, [forecast], trades);
                 boots.Add(new
                 {
+                    quoteDv01 = risk.Buckets.Select(b => trades.Select(t => b.Dv01.ByTrade[t.Label]).ToArray()).ToArray(),
                     basis = new
                     {
                         pillars = curve3.PillarDates!.Select(D).ToArray(),
