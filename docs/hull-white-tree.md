@@ -133,12 +133,11 @@ uv venv --python 3.12 /tmp/qfl44-reference-py312
 uv pip install --python /tmp/qfl44-reference-py312/bin/python \
   -r samples/BermudanSwaption/requirements-reference.txt
 NUMBA_CACHE_DIR=/tmp/qfl44-numba312 MPLCONFIGDIR=/tmp/qfl44-matplotlib \
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/Users/antoine/devel/FinancePy \
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/path/to/FinancePy \
   /tmp/qfl44-reference-py312/bin/python samples/BermudanSwaption/financepy_reference.py
 ```
 
 Adjust `PYTHONPATH` to a separate checkout at the recorded FinancePy revision.
 The reference script is optional and is not a CI dependency. The .NET regression
-runs without Python. The system Python 3.9 cannot import this FinancePy revision;
-use Python 3.12 as shown. Bytecode, Numba and matplotlib caches stay outside the
+runs without Python. Use Python 3.12 as shown. Bytecode, Numba and matplotlib caches stay outside the
 read-only reference checkout.
