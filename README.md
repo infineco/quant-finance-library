@@ -57,6 +57,8 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
   (curves, swaps, Hull-White, Black / Bachelier, Heston, PDE engines, local volatility) and fails on any unexplained
   difference; it is not part of the solution or of the packages. [`docs/quantlib-comparison.md`](docs/quantlib-comparison.md)
   maps the features of both libraries domain by domain.
+- **FinancePy cross-check.** [`tools/FinancePyParity`](tools/FinancePyParity/README.md) compares 592 results across
+  swap cash flows, quote DV01, digitals, seasoned Asians, variance replication, Merton, delta hedging and SABR in CI.
 
 Details by area: [docs/architecture.md](docs/architecture.md). What each release adds: [CHANGELOG.md](CHANGELOG.md).
 
@@ -183,7 +185,7 @@ solution.
 | `TestSupport`, `*.Tests`, `Coherence.Tests` | xUnit tests, including the GPU = CPU checks; tests needing a GPU or MKL are skipped when absent. |
 | [`benchmarks/`](benchmarks/InFine.QuantFinance.Benchmarks/README.md) | BenchmarkDotNet suites (closed form, diffusion, adjoint Greeks, CPU vs GPU). |
 | [`samples/`](samples/README.md) | Console samples and Excel workbooks. |
-| [`tools/`](tools) | Generator of the Excel sample workbooks; [`QuantLibParity`](tools/QuantLibParity/README.md), the comparison with QuantLib (Python, outside the solution). |
+| [`tools/`](tools) | Excel sample workbook generator and Python comparisons with [QuantLib](tools/QuantLibParity/README.md) and [FinancePy](tools/FinancePyParity/README.md). |
 
 All project names start with `InFine.QuantFinance.`. The design (concepts pattern, executors, memory layout, kernels
 versus host code) is described in [docs/architecture.md](docs/architecture.md).
