@@ -9,6 +9,7 @@ using InFine.QuantFinance.Models.Concepts;
 using InFine.QuantFinance.Models.Diffusion;
 using InFine.QuantFinance.Payoffs.Equity;
 using InFine.QuantFinance.Random.DotNet;
+using InFine.QuantFinance.Volatility;
 
 namespace InFine.QuantFinance.QuantLibParity
 {
@@ -145,6 +146,11 @@ namespace InFine.QuantFinance.QuantLibParity
                 var monthly = Arr(mc["monthly"]!); var fix = Enumerable.Range(1, 12).ToArray();
                 mo["asian_geo"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly, p => dfT * AsianMath.PathPayoff(p, fix, 12, 1, true, false, 100.0)));
                 mo["asian_ari"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly, p => dfT * AsianMath.PathPayoff(p, fix, 12, 1, false, false, 100.0)));
+                double knownSum = (double)mc["knownSum"]!;
+                int knownCount = (int)mc["knownCount"]!;
+                foreach (int sign in new[] { 1, -1 })
+                    mo[$"asian_seasoned_{sign}"] = Stat(RunMc(N, s0, v1, q1, one, r, monthly,
+                        p => dfT * SeasonedAsianMath.PathPayoff(p, fix, knownSum, knownCount, 100.0, sign)));
                 var daily = Arr(mc["daily"]!); var mon = Enumerable.Range(1, 365).ToArray();
                 var disc = daily.Select(t => Math.Exp(-r * t)).ToArray();
                 mo["bar_doc"] = Stat(RunMc(N, s0, v1, q1, one, r, daily, p => BarrierMath.PathPremium(p, daily, disc, mon, 365, 1, false, false, 100.0, 85.0, 0.0, vol, BarrierMonitoring.BridgeProbability, null)));
@@ -156,6 +162,13 @@ namespace InFine.QuantFinance.QuantLibParity
                 mo["lb_float_raw"] = Stat(RunMc(N, s0, v1, q1, one, r, daily, p => dfT * LookbackMath.PathPayoff(p, mon, 365, true, 1, 0.0, 0.0, 1.0)));
                 var vg = Arr(mc["var_grid"]!);
                 mo["varswap"] = Stat(RunMc(N, s0, v1, q1, one, r, vg, p => VarianceSwapMath.RealisedVariance(p, 252, 252.0, 0.0, 0.0)));
+
+                // Continuous strip, q = 0 to match QuantLib's log-contract convention.
+                double forward = S / dfT;
+                var flat = new SviVolatilitySurface(new ConstantForwardCurve(forward), new[] { 1.0 },
+                    new[] { new SviRawParameters(vol * vol, 0, 0, 0, 1) });
+                var strikes = ArbitrageChecks.Grid(-2, 2, 4001).Select(k => forward * Math.Exp(k)).ToArray();
+                output["variance_strip"] = VarianceSwapReplication.Replicate(flat, 1.0, dfT, strikes).FairVariance;
 
                 var B = input["basket"]!; var bS = Arr(B["S"]!); var bw = Arr(B["w"]!); double rho = (double)B["rho"]!;
                 var bc = new double[3, 3]; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) bc[i, j] = i == j ? 1 : rho;
