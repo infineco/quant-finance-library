@@ -82,7 +82,7 @@
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
     <!-- SourceLink 11 ships its own hashing DLL for MSBuild. Keep the
          transitive System.IO.Hashing 11 assets out of the net8.0 libraries. -->
-    <PackageReference Include="System.IO.Hashing" Condition="'$(MSBuildVersion)' &gt;= '18.0'" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="System.IO.Hashing" Condition="'$(MSBuildVersion)' &gt;= '18.6'" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="MinVer" PrivateAssets="all" />
   </ItemGroup>
 </Project>
