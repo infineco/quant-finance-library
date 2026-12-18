@@ -27,7 +27,7 @@
       ],
       "dest": "api",
       "filter": "filterConfig.yml",
-      "properties": { "Configuration": "Release" },
+      "properties": { "Configuration": "Release", "EnableSourceControlManagerQueries": "false" },
       "disableGitFeatures": true,
       "disableDefaultFilter": false
     }
