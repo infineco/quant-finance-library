@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\InFine.QuantFinance.Market\InFine.QuantFinance.Market.csproj" />
     <ProjectReference Include="..\InFine.QuantFinance.Scheduling\InFine.QuantFinance.Scheduling.csproj" />
     <!-- Host-side calibration (HestonCalibrator) uses the Levenberg-Marquardt solver. -->
     <ProjectReference Include="..\InFine.QuantFinance.Numerics\InFine.QuantFinance.Numerics.csproj" />
