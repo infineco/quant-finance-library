@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <ProjectReference Include="../InFine.QuantFinance.Benchmarks/InFine.QuantFinance.Benchmarks.csproj" />
+    <ProjectReference Include="../../InFine.QuantFinance.TestSupport/InFine.QuantFinance.TestSupport.csproj" />
+  </ItemGroup>
+</Project>

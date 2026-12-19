@@ -70,11 +70,14 @@ jobs:
           rm -rf TestResults
           # A containerized runner and the host Docker daemon do not share workspace paths.
           # Copy only tracked sources, not .git or other local files.
-          container=$(docker create --gpus all -w /work "$IMAGE" bash -lc '
+          container=$(docker create --gpus all -e QFL_COMMIT="$(git rev-parse HEAD)" -w /work "$IMAGE" bash -lc '
             set -euo pipefail
+            mkdir -p artifacts/lot2
+            { cat /proc/cpuinfo; nvidia-smi; nvcc --version; dotnet --info; dotnet tool list -g; } > artifacts/lot2/environment.txt
             dotnet build InFine.QuantFinance.Cuda/InFine.QuantFinance.Cuda.csproj -c Release -p:HybridizeCuda=true
             dotnet build QuantFinance.sln -c Release
             dotnet test QuantFinance.sln -c Release --no-build --logger "trx" --results-directory TestResults
+            dotnet run -c Release --no-build --project benchmarks/InFine.QuantFinance.Benchmarks -- --lot2 artifacts/lot2
           ')
           trap 'docker rm -f "$container" >/dev/null' EXIT
           git archive --prefix=work/ HEAD | docker cp - "$container:/"
@@ -87,6 +90,7 @@ jobs:
           }
           mkdir -p artifacts
           docker cp "$container:/work/artifacts/cuda" artifacts/ || true
+          docker cp "$container:/work/artifacts/lot2" artifacts/ || true
           exit "$status"
 
       - name: Upload test results
@@ -105,3 +109,11 @@ jobs:
           path: artifacts/cuda
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Upload validated lot 2 measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lot2-benchmarks
+          path: artifacts/lot2
+          if-no-files-found: warn

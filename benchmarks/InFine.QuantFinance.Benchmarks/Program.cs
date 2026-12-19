@@ -18,6 +18,9 @@ namespace InFine.QuantFinance.Benchmarks
 
         public static int Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--lot2")
+                return Lot2Runner.Run(args.Length > 1 ? args[1] : "artifacts/lot2", args.Contains("--cpu-only"));
+
             var types = typeof(Program).Assembly.GetTypes()
                 .Where(t => t.IsClass && t.IsPublic && t.Name.EndsWith("Benchmarks", StringComparison.Ordinal))
                 .ToList();
