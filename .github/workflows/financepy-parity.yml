@@ -49,7 +49,7 @@ jobs:
           python -m pip install -r tools/FinancePyParity/requirements.txt
           python -m unittest discover -s tools/FinancePyParity -v
 
-      - name: Compare both lots
+      - name: Compare all three lots
         run: python tools/FinancePyParity/run.py --financepy "$RUNNER_TEMP/FinancePy" --out financepy-out
 
       - name: Job summary

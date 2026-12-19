@@ -39,6 +39,15 @@ class GateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(self.expected, self.actual)
 
+    def test_lot3_coverage_is_required_per_area_even_if_total_is_unchanged(self):
+        for area in ("fx", "quanto", "bermudan", "bond", "inflation", "cds"):
+            with self.subTest(area=area):
+                expected, actual = self.expected.copy(), self.actual.copy()
+                expected["swap/extra"] = expected.pop(f"{area}/0")
+                actual["swap/extra"] = actual.pop(f"{area}/0")
+                with self.assertRaisesRegex(ValueError, "Unexpected coverage"):
+                    compare(expected, actual)
+
     def test_missing_extra_or_jointly_omitted_cases(self):
         self.actual["unexpected"] = 1.
         with self.assertRaises(ValueError):

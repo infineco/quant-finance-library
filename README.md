@@ -57,8 +57,9 @@ plain C#, with the CPU and GPU results checked against each other, this reposito
   (curves, swaps, Hull-White, Black / Bachelier, Heston, PDE engines, local volatility) and fails on any unexplained
   difference; it is not part of the solution or of the packages. [`docs/quantlib-comparison.md`](docs/quantlib-comparison.md)
   maps the features of both libraries domain by domain.
-- **FinancePy cross-check.** [`tools/FinancePyParity`](tools/FinancePyParity/README.md) compares 592 results across
-  swap cash flows, quote DV01, digitals, seasoned Asians, variance replication, Merton, delta hedging and SABR in CI.
+- **FinancePy cross-check.** [`tools/FinancePyParity`](tools/FinancePyParity/README.md) compares 702 results across
+  swap cash flows, quote DV01, digitals, seasoned Asians, variance replication, Merton, delta hedging, SABR,
+  FX smiles, equity quantos, Bermudan swaptions, callable and puttable bonds, inflation swaps and single-name CDS in CI.
 
 Details by area: [docs/architecture.md](docs/architecture.md). What each release adds: [CHANGELOG.md](CHANGELOG.md).
 

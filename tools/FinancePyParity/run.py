@@ -13,7 +13,8 @@ import traceback
 HERE = Path(__file__).resolve().parent
 REVISION = (HERE / "financepy.rev").read_text().strip()
 COUNTS = {"dv01": 14, "swap": 72, "digital": 36, "asian": 12, "variance": 2,
-          "hedge": 384, "merton": 18, "sabr": 54}
+          "hedge": 384, "merton": 18, "sabr": 54, "fx": 42, "quanto": 30,
+          "bermudan": 4, "bond": 6, "inflation": 16, "cds": 12}
 
 
 def compare(expected, actual):
