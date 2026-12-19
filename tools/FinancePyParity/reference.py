@@ -21,6 +21,8 @@ from financepy.utils.frequency import FrequencyTypes as Freq
 from financepy.utils.global_types import DigitalOptionTypes, OptionTypes, SwapTypes
 from scipy.optimize import least_squares
 
+from lot3 import lot3
+
 SIDES = {1: OptionTypes.EUROPEAN_CALL, -1: OptionTypes.EUROPEAN_PUT}
 
 
@@ -205,5 +207,5 @@ def generate():
         expected[key] = (float(value), atol, rtol)
 
     data = dict(Rates=rates(add), Equity=equity(add), Asians=asians(add),
-                Strips=strips(add), Hedges=hedges(add), Smiles=smiles(add))
+                Strips=strips(add), Hedges=hedges(add), Smiles=smiles(add), Lot3=lot3(add))
     return data, expected

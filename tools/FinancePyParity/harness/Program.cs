@@ -81,6 +81,7 @@ for (int i = 0; i < fits.Count; i++)
         results.Add($"sabr/{x.Type}/{j}/refit", Vol(fitted));
     }
 }
+input.Lot3.Compare(results);
 File.WriteAllText(args[1], JsonSerializer.Serialize(results));
 
 void Rates(Market m)
@@ -121,7 +122,7 @@ void Rates(Market m)
     }
 }
 
-record Inputs(Market Rates, Equity[] Equity, Asian[] Asians, Strip[] Strips, Hedge[] Hedges, Smile[] Smiles);
+record Inputs(Market Rates, Equity[] Equity, Asian[] Asians, Strip[] Strips, Hedge[] Hedges, Smile[] Smiles, Lot3 Lot3);
 record Market(DateOnly Date, double Notional, Point[] Deposits, Point[] Swaps, Point[] Trades);
 record Point(int Months, double Rate);
 record Equity(string Id, int Sign, double S, double K, double T, double R, double Q, double Vol,

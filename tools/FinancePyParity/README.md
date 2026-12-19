@@ -1,6 +1,6 @@
 # FinancePy parity
 
-This CPU check runs the eight features from lots 1 and 2 against a fixed
+This CPU check runs the 14 features from lots 1–3 against a fixed
 [FinancePy](https://github.com/FinancePy-Org/FinancePy) revision. Python builds
 the scenarios and calls FinancePy. A standalone .NET console project calls
 the library on the same inputs. Only the inputs cross into C#, including
@@ -42,7 +42,7 @@ relative errors, limits and verdicts by case. Relative error is null at zero.
 
 A row passes when `abs(qfl - reference) <= atol + rtol * abs(reference)`.
 Only swap amounts use a nonzero relative tolerance. Exit code 0 means all
-592 rows passed, 1 means a numerical difference exceeded its limit and 2
+702 rows passed, 1 means a numerical difference exceeded its limit and 2
 means an incomplete run. Missing or extra keys, unexpected row counts per
 area, non-finite numbers and failed calibrations all fail the job.
 
@@ -56,6 +56,12 @@ area, non-finite numbers and failed calibrations all fail the job.
 | 2 | Discrete delta hedge | 384 | Terminal P&L 1e-4 and fees 3e-6 per path |
 | 2 | Merton jump diffusion | 18 | European option prices, 2e-5 |
 | 2 | SABR batch | 54 | Direct volatility 1e-11 and refitted volatility 1e-9 |
+| 3 | FX forwards, vanillas and smile | 42 | Forward and forward PV 1e-12, option price 2e-7, deltas 1e-7, smile strikes and vols 5e-7 |
+| 3 | Equity quanto | 30 | Adjusted forward and forward PV 1e-11, option price 2e-5, delta 1e-7, FX vega 2e-6, correlation sensitivity 5e-7 |
+| 3 | Bermudan swaption | 4 | Payer and receiver, 5e-6 per unit notional |
+| 3 | Callable and puttable bonds | 6 | Dirty prices per 100 face, 5e-4 |
+| 3 | Inflation swaps | 16 | Leg PVs and net PV on 1m notional, 1e-7. Par rate 1e-12 |
+| 3 | Single-name CDS | 12 | Survival 1e-6, leg PVs, clean PV and par spread 1e-7, quote CS01 1e-9 per unit notional |
 
 ## Matching conventions and scope
 
@@ -84,7 +90,37 @@ area, non-finite numbers and failed calibrations all fail the job.
   Both fits hold beta fixed. The reference uses FinancePy's normal calibration
   and SciPy least squares on FinancePy Black and shifted Black volatilities.
   The comparison measures fitted quotes, allowing different parameter fits.
+- **FX.** The EUR/USD spot and delivery dates use T+2. FinancePy spot
+  deltas are discounted from spot settlement to today. Forward deltas
+  are unchanged. The reference uses SciPy to solve for delta-neutral ATM
+  and 10/25-delta wings from FinancePy vanilla prices and deltas. Both fits
+  reprice the two market strangles with log-strike interpolation. This checks
+  the five calibrated nodes under a common smile convention.
+- **Quanto.** USD equity converted to EUR at a fixed rate of 1.12. The
+  one-year forward, calls and puts cover negative, zero and positive
+  correlations. Sensitivities are per unit change in the quoted parameter.
+- **Hull–White.** FinancePy and QFL build separate trees at 160 and 320
+  steps per year with mean reversion 0.1 and volatility 0.01. The swaption
+  can exercise annually in years 1–4 into a swap maturing in year 5. The
+  three-year 5% bond is callable or puttable at par in year 2, or callable
+  in both years 1 and 2. Limits allow for tree discretisation.
+- **Inflation.** Zero-coupon and annual year-on-year swaps pay fixed on
+  rising and falling index paths. Both use a three-month observation lag,
+  linear monthly interpolation and ACT/365F. The first two CPI fixings are
+  published at valuation. The remaining levels are projections.
+- **CDS.** A nine-month protection buyer sits between the 6M and 12M
+  nodes of a 3M/6M/12M curve. Both engines bootstrap the curve again for
+  parallel and individual ±1 bp bumps. All payment dates are weekdays.
+  QFL starts protection at step-in, excludes maturity from coupon accrual
+  and observes survival at period end. The pinned FinancePy O'Kane–Turnbull
+  model starts protection one day earlier, includes the last day and
+  observes survival a day before each boundary. The AlignedCDS adapter
+  adjusts these schedule inputs before the FinancePy kernels run. Payment
+  dates, quote fitting and valuation algorithms remain FinancePy's own.
+  The comparison therefore covers matched conventions only. The engines
+  also use different integration grids and first-period default accrual
+  approximations.
 
 This check covers CPU numerical outputs. CUDA execution and Excel integration
 have separate tests. When updating FinancePy, review the private hedge kernel,
-the Asian draw order and the metric limits before changing the pin.
+the Asian draw order, the CDS date adapter and the metric limits before changing the pin.
