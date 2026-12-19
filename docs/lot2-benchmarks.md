@@ -86,3 +86,8 @@ pricing/accounting/calibration work on identical inputs. No speedup is inferred 
 hardware that was not measured. Small batches can be dominated by launch overhead.
 Build uses Release/.NET 8 and the repository CUDA flags in `build/hybridizer/Hybridizer.targets`
 (C++17, host -O3, automatic device architecture, NO_EXCEPTION; no fast-math flag).
+
+## Recorded results
+
+See the [19 December 2026 measured report](benchmarks/lot2-2026-12-19/README.md),
+including unchanged JSON artifacts and hardware metadata.

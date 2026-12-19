@@ -1,0 +1,771 @@
+{
+  "schema": 1,
+  "utc": "2026-12-19T17:10:39.5607366Z",
+  "commit": "6fe940e884c4629919dc87f8adc102a37c7bffdf",
+  "os": "Ubuntu 24.04.2 LTS",
+  "architecture": "X64",
+  "runtime": ".NET 8.0.32",
+  "processorCount": 16,
+  "precision": "FP64",
+  "configuration": "Release",
+  "warmup": 2,
+  "samples": 7,
+  "results": [
+    {
+      "workload": "hedge",
+      "count": 64,
+      "inputChecksum": "60042FCB26A5A74CD35598EB0AC2B4ACD5DA63B3EAD907823DDE1525755E734C",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-08,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              1.3328,
+              1.3017,
+              1.3017,
+              1.3045,
+              1.3,
+              1.2987,
+              1.3032
+            ],
+            "meanMs": 1.3060857142857143,
+            "medianMs": 1.3017,
+            "minMs": 1.2987,
+            "maxMs": 1.3328,
+            "standardDeviationMs": 0.011048907970787817
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              0.6407,
+              0.6065,
+              0.6038,
+              0.6036,
+              0.5459,
+              0.5445,
+              0.5454
+            ],
+            "meanMs": 0.5843428571428572,
+            "medianMs": 0.6036,
+            "minMs": 0.5445,
+            "maxMs": 0.6407,
+            "standardDeviationMs": 0.03585354563629486
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          5.684341886080802E-14,
+          3.3306690738754696E-16
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            1.3846,
+            1.3758,
+            1.3745,
+            1.3745,
+            1.3747,
+            1.3741,
+            1.3749
+          ],
+          "meanMs": 1.3761571428571429,
+          "medianMs": 1.3747,
+          "minMs": 1.3741,
+          "maxMs": 1.3846,
+          "standardDeviationMs": 0.003481320415694985
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            0.324,
+            0.3181,
+            0.3086,
+            0.3071,
+            0.3061,
+            0.3116,
+            0.3067
+          ],
+          "meanMs": 0.31174285714285715,
+          "medianMs": 0.3086,
+          "minMs": 0.3061,
+          "maxMs": 0.324,
+          "standardDeviationMs": 0.006317516949574682
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            0.0218,
+            0.0219,
+            0.0202,
+            0.0204,
+            0.0199,
+            0.0209,
+            0.0202
+          ],
+          "meanMs": 0.020757142857142856,
+          "medianMs": 0.0204,
+          "minMs": 0.0199,
+          "maxMs": 0.0219,
+          "standardDeviationMs": 0.0007461465632686051
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            1.8282,
+            1.7651,
+            1.7527,
+            1.7519,
+            1.7497,
+            1.7626,
+            1.7519
+          ],
+          "meanMs": 1.7660142857142855,
+          "medianMs": 1.7527,
+          "minMs": 1.7497,
+          "maxMs": 1.8282,
+          "standardDeviationMs": 0.025970886368691985
+        }
+      },
+      "cudaUnavailable": null
+    },
+    {
+      "workload": "merton",
+      "count": 64,
+      "inputChecksum": "7AA7B9B0A55133641A1D8AD705923AAB1F674DBFDD211FE23D497B35ED8D2761",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-09,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              0.1801,
+              0.1786,
+              0.1813,
+              0.1742,
+              0.1717,
+              0.1718,
+              0.1736
+            ],
+            "meanMs": 0.1759,
+            "medianMs": 0.1742,
+            "minMs": 0.1717,
+            "maxMs": 0.1813,
+            "standardDeviationMs": 0.0037171417590862554
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              0.1029,
+              0.098,
+              0.0951,
+              0.0866,
+              0.0898,
+              0.0777,
+              0.0771
+            ],
+            "meanMs": 0.0896,
+            "medianMs": 0.0898,
+            "minMs": 0.0771,
+            "maxMs": 0.1029,
+            "standardDeviationMs": 0.009138615087325087
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          4.263256414560601E-14,
+          0
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            0.3333,
+            0.3298,
+            0.3303,
+            0.3296,
+            0.3294,
+            0.3295,
+            0.3293
+          ],
+          "meanMs": 0.33017142857142856,
+          "medianMs": 0.3296,
+          "minMs": 0.3293,
+          "maxMs": 0.3333,
+          "standardDeviationMs": 0.0013133537068069883
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            0.1104,
+            0.1164,
+            0.1082,
+            0.1089,
+            0.1073,
+            0.1086,
+            0.1081
+          ],
+          "meanMs": 0.1097,
+          "medianMs": 0.1086,
+          "minMs": 0.1073,
+          "maxMs": 0.1164,
+          "standardDeviationMs": 0.0028735244660769562
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            0.0276,
+            0.0274,
+            0.0349,
+            0.0269,
+            0.0275,
+            0.0272,
+            0.0278
+          ],
+          "meanMs": 0.02847142857142857,
+          "medianMs": 0.0275,
+          "minMs": 0.0269,
+          "maxMs": 0.0349,
+          "standardDeviationMs": 0.0026380264732313416
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            0.531,
+            0.5289,
+            0.5288,
+            0.5207,
+            0.5202,
+            0.5202,
+            0.5211
+          ],
+          "meanMs": 0.5244142857142858,
+          "medianMs": 0.5211,
+          "minMs": 0.5202,
+          "maxMs": 0.531,
+          "standardDeviationMs": 0.004520249225565399
+        }
+      },
+      "cudaUnavailable": null
+    },
+    {
+      "workload": "sabr",
+      "count": 64,
+      "inputChecksum": "31FB6C3354F6F11912E724131D8C33EE276A3D17C2ABD39C550AAABDDFE71380",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-07,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              0.7394,
+              0.7385,
+              0.7381,
+              0.7361,
+              0.7378,
+              0.7333,
+              0.7332
+            ],
+            "meanMs": 0.7366285714285715,
+            "medianMs": 0.7378,
+            "minMs": 0.7332,
+            "maxMs": 0.7394,
+            "standardDeviationMs": 0.0023248436418786826
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              0.4113,
+              0.4068,
+              0.4169,
+              0.408,
+              0.4119,
+              0.4157,
+              0.4115
+            ],
+            "meanMs": 0.4117285714285715,
+            "medianMs": 0.4115,
+            "minMs": 0.4068,
+            "maxMs": 0.4169,
+            "standardDeviationMs": 0.003401140264975977
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          4.551914400963142E-15,
+          7.216449660063518E-16
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            1.2198,
+            1.2158,
+            1.2151,
+            1.2152,
+            1.2149,
+            1.2152,
+            1.2147
+          ],
+          "meanMs": 1.2158142857142857,
+          "medianMs": 1.2152,
+          "minMs": 1.2147,
+          "maxMs": 1.2198,
+          "standardDeviationMs": 0.0016573891442597827
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            0.3305,
+            0.3206,
+            0.3194,
+            0.3253,
+            0.3272,
+            0.3181,
+            0.3222
+          ],
+          "meanMs": 0.32332857142857147,
+          "medianMs": 0.3222,
+          "minMs": 0.3181,
+          "maxMs": 0.3305,
+          "standardDeviationMs": 0.00417123287212179
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            0.0292,
+            0.029,
+            0.0289,
+            0.0285,
+            0.0289,
+            0.0286,
+            0.029
+          ],
+          "meanMs": 0.02887142857142857,
+          "medianMs": 0.0289,
+          "minMs": 0.0285,
+          "maxMs": 0.0292,
+          "standardDeviationMs": 0.00022497165354319455
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            1.6308,
+            1.6208,
+            1.6183,
+            1.6242,
+            1.6275,
+            1.6171,
+            1.6211
+          ],
+          "meanMs": 1.6228285714285715,
+          "medianMs": 1.6211,
+          "minMs": 1.6171,
+          "maxMs": 1.6308,
+          "standardDeviationMs": 0.004593073756278272
+        }
+      },
+      "cudaUnavailable": null
+    },
+    {
+      "workload": "hedge",
+      "count": 65536,
+      "inputChecksum": "6EE7149F5D1F1B48D8994A61AE560970A1E3EA5D1034541E602A9D9A8CDB1716",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-08,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              469.2529,
+              469.5679,
+              470.5516,
+              469.7418,
+              471.3746,
+              469.6513,
+              469.2937
+            ],
+            "meanMs": 469.91911428571433,
+            "medianMs": 469.6513,
+            "minMs": 469.2529,
+            "maxMs": 471.3746,
+            "standardDeviationMs": 0.7151401130019784
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              46.9505,
+              47.4511,
+              48.2307,
+              44.8574,
+              45.0961,
+              44.889,
+              45.4553
+            ],
+            "meanMs": 46.13287142857143,
+            "medianMs": 45.4553,
+            "minMs": 44.8574,
+            "maxMs": 48.2307,
+            "standardDeviationMs": 1.2825849620582475
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          1.4210854715202004E-13,
+          8.881784197001252E-16
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            25.2019,
+            25.1894,
+            25.1994,
+            25.2104,
+            25.1841,
+            25.1986,
+            25.2016
+          ],
+          "meanMs": 25.197914285714287,
+          "medianMs": 25.1994,
+          "minMs": 25.1841,
+          "maxMs": 25.2104,
+          "standardDeviationMs": 0.00803002020481841
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            21.432,
+            21.4092,
+            21.4203,
+            21.3649,
+            21.3924,
+            21.4134,
+            21.3859
+          ],
+          "meanMs": 21.402585714285713,
+          "medianMs": 21.4092,
+          "minMs": 21.3649,
+          "maxMs": 21.432,
+          "standardDeviationMs": 0.02118648009404865
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            0.5993,
+            0.5931,
+            0.5926,
+            0.6029,
+            0.5964,
+            0.595,
+            0.599
+          ],
+          "meanMs": 0.5969,
+          "medianMs": 0.5964,
+          "minMs": 0.5926,
+          "maxMs": 0.6029,
+          "standardDeviationMs": 0.003442590386820455
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            47.3605,
+            47.3229,
+            47.3449,
+            47.3045,
+            47.346,
+            47.3724,
+            47.3217
+          ],
+          "meanMs": 47.33898571428572,
+          "medianMs": 47.3449,
+          "minMs": 47.3045,
+          "maxMs": 47.3724,
+          "standardDeviationMs": 0.022072505752725964
+        }
+      },
+      "cudaUnavailable": null
+    },
+    {
+      "workload": "merton",
+      "count": 65536,
+      "inputChecksum": "D97D97423DC792BCDBFC6418845DE8E48C52FDEF4ADE2CFB46F305140EB37CD4",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-09,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              60.6597,
+              60.6306,
+              60.6416,
+              60.657,
+              60.6426,
+              60.6583,
+              60.6222
+            ],
+            "meanMs": 60.64457142857143,
+            "medianMs": 60.6426,
+            "minMs": 60.6222,
+            "maxMs": 60.6597,
+            "standardDeviationMs": 0.013523599931306052
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              6.5426,
+              6.6832,
+              6.6373,
+              6.6699,
+              6.6685,
+              6.6645,
+              6.6834
+            ],
+            "meanMs": 6.649914285714286,
+            "medianMs": 6.6685,
+            "minMs": 6.5426,
+            "maxMs": 6.6834,
+            "standardDeviationMs": 0.046078052679941965
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          7.105427357601002E-14,
+          0
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            6.7757,
+            6.7635,
+            6.7664,
+            6.7663,
+            6.7712,
+            6.7632,
+            6.772
+          ],
+          "meanMs": 6.768328571428571,
+          "medianMs": 6.7664,
+          "minMs": 6.7632,
+          "maxMs": 6.7757,
+          "standardDeviationMs": 0.004367318329107091
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            2.9258,
+            2.8411,
+            2.8287,
+            2.8173,
+            2.8164,
+            2.811,
+            2.8177
+          ],
+          "meanMs": 2.8368571428571423,
+          "medianMs": 2.8177,
+          "minMs": 2.811,
+          "maxMs": 2.9258,
+          "standardDeviationMs": 0.03747749256526641
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            0.8093,
+            0.8317,
+            0.8079,
+            0.8397,
+            0.8144,
+            0.8494,
+            0.8021
+          ],
+          "meanMs": 0.8220714285714286,
+          "medianMs": 0.8144,
+          "minMs": 0.8021,
+          "maxMs": 0.8494,
+          "standardDeviationMs": 0.01678423701706152
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            10.717,
+            10.6508,
+            10.6128,
+            10.6428,
+            10.6052,
+            10.6357,
+            10.5914
+          ],
+          "meanMs": 10.636528571428572,
+          "medianMs": 10.6357,
+          "minMs": 10.5914,
+          "maxMs": 10.717,
+          "standardDeviationMs": 0.038360050435156695
+        }
+      },
+      "cudaUnavailable": null
+    },
+    {
+      "workload": "sabr",
+      "count": 65536,
+      "inputChecksum": "F604D92147BB1ADF739B912890FE7AF048607BC70FBFC9542FFB4FA8874AFB9C",
+      "cpuNonConverged": 0,
+      "cpuMaxAbsoluteErrors": [
+        0,
+        0
+      ],
+      "absoluteTolerance": 1E-07,
+      "cpu": [
+        {
+          "threads": 1,
+          "timing": {
+            "samplesMs": [
+              359.1349,
+              359.0191,
+              359.0513,
+              359.2146,
+              359.0154,
+              359.335,
+              358.9017
+            ],
+            "meanMs": 359.096,
+            "medianMs": 359.0513,
+            "minMs": 358.9017,
+            "maxMs": 359.335,
+            "standardDeviationMs": 0.1335561519147843
+          }
+        },
+        {
+          "threads": 16,
+          "timing": {
+            "samplesMs": [
+              38.0585,
+              38.8382,
+              37.8225,
+              39.2432,
+              38.2416,
+              42.1147,
+              40.6493
+            ],
+            "meanMs": 39.28114285714286,
+            "medianMs": 38.8382,
+            "minMs": 37.8225,
+            "maxMs": 42.1147,
+            "standardDeviationMs": 1.4541409824135665
+          }
+        }
+      ],
+      "gpu": {
+        "device": "NVIDIA GeForce RTX 3060 Ti",
+        "blocks": 608,
+        "threadsPerBlock": 128,
+        "maxAbsoluteErrors": [
+          4.551914400963142E-15,
+          8.881784197001252E-16
+        ],
+        "nonConverged": 0,
+        "resident": {
+          "samplesMs": [
+            24.6763,
+            23.4288,
+            24.8642,
+            23.5363,
+            24.9986,
+            25.0448,
+            24.9377
+          ],
+          "meanMs": 24.4981,
+          "medianMs": 24.8642,
+          "minMs": 23.4288,
+          "maxMs": 25.0448,
+          "standardDeviationMs": 0.6521256977870796
+        },
+        "uploadIncludingAllocation": {
+          "samplesMs": [
+            5.9103,
+            5.8831,
+            5.8749,
+            5.8966,
+            5.8913,
+            5.8766,
+            5.8868
+          ],
+          "meanMs": 5.888514285714287,
+          "medianMs": 5.8868,
+          "minMs": 5.8749,
+          "maxMs": 5.9103,
+          "standardDeviationMs": 0.01138488077250195
+        },
+        "downloadIncludingUnmarshal": {
+          "samplesMs": [
+            1.7962,
+            1.7772,
+            1.7777,
+            1.7828,
+            1.7925,
+            1.7767,
+            2.1648
+          ],
+          "meanMs": 1.8382714285714283,
+          "medianMs": 1.7828,
+          "minMs": 1.7767,
+          "maxMs": 2.1648,
+          "standardDeviationMs": 0.13349835434283416
+        },
+        "totalIncludingAllocationAndFree": {
+          "samplesMs": [
+            33.3133,
+            31.823,
+            33.1305,
+            33.0717,
+            31.9024,
+            33.18,
+            33.5559
+          ],
+          "meanMs": 32.85382857142857,
+          "medianMs": 33.1305,
+          "minMs": 31.823,
+          "maxMs": 33.5559,
+          "standardDeviationMs": 0.6438993925723968
+        }
+      },
+      "cudaUnavailable": null
+    }
+  ]
+}
