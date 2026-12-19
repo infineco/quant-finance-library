@@ -8,7 +8,7 @@
   href: excel.md
 - name: Packaging
   href: packaging.md
-- name: Comparison with QuantLib
+- name: Comparison with QuantLib and FinancePy
   href: quantlib-comparison.md
 - name: Verification
   items:
