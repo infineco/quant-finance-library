@@ -52,3 +52,10 @@ BenchmarkDotNet's optimizations validator (it would otherwise crash loading ever
 
 Keep Hybridizer-typed code in `HybridizerScenarios` and hold only delegates in the benchmark class, so the class itself loads everywhere.
 TODO: add Philox next to MRG32K3A in `RandomBenchmarks`.
+
+## Identical lot 2 CPU/CUDA workloads
+
+The standalone `--lot2 <output-directory>` mode benchmarks funded delta hedging,
+Merton pricing and SABR calibration with shared FP64 inputs, validation gates,
+resident CUDA timing, transfer phases and complete elapsed times. See
+[the protocol and reproducible commands](../../docs/lot2-benchmarks.md).

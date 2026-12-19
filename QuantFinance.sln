@@ -101,6 +101,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "06-LocalVolatility", "sampl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "07-FiniteDifferences", "samples\07-FiniteDifferences\07-FiniteDifferences.csproj", "{DACA2431-EFB7-48EA-9792-37340F1B54E0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFine.QuantFinance.Benchmarks.Tests", "benchmarks\InFine.QuantFinance.Benchmarks.Tests\InFine.QuantFinance.Benchmarks.Tests.csproj", "{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -286,6 +288,10 @@ Global
 		{DACA2431-EFB7-48EA-9792-37340F1B54E0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DACA2431-EFB7-48EA-9792-37340F1B54E0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DACA2431-EFB7-48EA-9792-37340F1B54E0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C871063C-7597-4563-857C-0EF5CA2C11D1} = {05912F22-CA02-4561-BC47-BB52FF99DBCF}
@@ -329,5 +335,6 @@ Global
 		{0A100282-AED9-4DB5-9D19-6AA94DFB10BC} = {EB258FDF-2987-42CF-93CF-45FE6B84379B}
 		{568AD1D5-7713-48AD-99EC-EDB8D8E110A2} = {EB258FDF-2987-42CF-93CF-45FE6B84379B}
 		{DACA2431-EFB7-48EA-9792-37340F1B54E0} = {EB258FDF-2987-42CF-93CF-45FE6B84379B}
+		{6ABB664F-8469-4AB8-A9F5-DE2780F7F0EA} = {78ED0637-D7C7-4468-9D46-99623EC028F4}
 	EndGlobalSection
 EndGlobal
