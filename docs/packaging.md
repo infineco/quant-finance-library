@@ -46,6 +46,10 @@ A project is packable only if it is listed in `QfPackableProjects` in
 ships by accident. The shared metadata (authors, licence, URLs, README, icon, tags, symbols, SourceLink, MinVer) is
 defined there for the listed projects; each project only sets its own `Description`.
 
+SourceLink runs in the build host. The repository's .NET 8 SDK uses SourceLink 10. MSBuild 18.6 and later
+use SourceLink 11, whose tasks require a .NET 10 host. Both configurations produce `net8.0` libraries.
+When switching SDKs, restore and build with the same SDK so that NuGet selects the matching tasks.
+
 ### What a package contains
 
 - `lib/net8.0/<id>.dll` and `<id>.xml` (IntelliSense documentation).

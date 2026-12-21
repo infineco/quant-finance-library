@@ -6,7 +6,6 @@ on:
       - 'docfx/**'
       - 'docs/**'
       - 'InFine.QuantFinance.*/**'
-      - '.config/dotnet-tools.json'
       - '.github/workflows/docs.yml'
   push:
     branches: [main]
@@ -27,13 +26,17 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
+          # DocFX 2.82 runs on .NET 10. The solution still uses the .NET 8 SDK.
           global-json-file: global.json
+          dotnet-version: 10.0.x
 
       - name: Restore docfx
+        working-directory: docfx
         run: dotnet tool restore
 
       - name: Build API reference and site
-        run: dotnet docfx docfx/docfx.json
+        working-directory: docfx
+        run: dotnet docfx docfx.json
 
       - name: Upload site (pull requests)
         if: github.event_name == 'pull_request'
