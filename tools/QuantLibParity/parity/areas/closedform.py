@@ -53,7 +53,23 @@ def run(h, rec):
 
     for row in rows:
         k, p, v = row["kind"], row["p"], row["v"]
-        if k == "bs":
+        if k == "merton":
+            # The wheel lacks JumpDiffusionEngine. Sum unscaled risk-neutral weights from
+            # zero in mpmath and evaluate each conditional option with QuantLib.
+            s, K, T = p["s"], p["K"], p["T"]
+            mean, mu, delta = p["Intensity"] * T, p["LogMean"], p["LogVolatility"]
+            a = mu + delta**2 / 2
+            mass = mp.exp(-mean)
+            price = mp.mpf(0)
+            # Fixed ceilings for this grid, well over 15 std deviations above both modes.
+            for n in range(1601 if mean > 10 else 61):
+                forward = 100 * math.exp(0.02 * T - mean * math.expm1(a) + n * a)
+                sd = math.sqrt(0.04 * T + n * delta**2)
+                price += mass * ql.blackFormula(OT(s), K, forward, sd, math.exp(-0.03 * T))
+                mass = mass * mean / (n + 1)
+            rec.add("Merton jump diffusion", f"{lbl(s)} K={K} T={T} intensity={p['Intensity']}",
+                    v["Price"], float(price), "QuantLib blackFormula per count, 40-digit Poisson weights from zero")
+        elif k == "bs":
             s, S, K, days, r, q, vol = p["s"], p["S"], p["K"], p["days"], p["r"], p["q"], p["vol"]
             case = f"{lbl(s)} S={S} K={K} T={days}/365 r={r} q={q} vol={vol}"
             opt, pr, sq = bs_option(s, S, K, days, r, q, vol)

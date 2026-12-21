@@ -1,0 +1,70 @@
+name: FinancePy parity
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: financepy-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    name: InFine vs FinancePy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/FinancePyParity/requirements.txt
+
+      - name: Fetch pinned FinancePy source
+        run: |
+          revision=$(cat tools/FinancePyParity/financepy.rev)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          git init -q "$RUNNER_TEMP/FinancePy"
+          git -C "$RUNNER_TEMP/FinancePy" fetch --quiet --depth=1 https://github.com/FinancePy-Org/FinancePy.git "$revision"
+          git -C "$RUNNER_TEMP/FinancePy" checkout --quiet --detach FETCH_HEAD
+
+      - name: Install reference dependencies and test the comparison gate
+        run: |
+          python -m pip install -r tools/FinancePyParity/requirements.txt
+          python -m unittest discover -s tools/FinancePyParity -v
+
+      - name: Compare all three lots
+        run: python tools/FinancePyParity/run.py --financepy "$RUNNER_TEMP/FinancePy" --out financepy-out
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f financepy-out/summary.md ]; then
+            cat financepy-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: financepy-parity
+          path: |
+            financepy-out/summary.md
+            financepy-out/results.json
+          if-no-files-found: warn

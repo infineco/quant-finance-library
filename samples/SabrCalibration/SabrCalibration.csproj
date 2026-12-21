@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../InFine.QuantFinance.ClosedForm/InFine.QuantFinance.ClosedForm.csproj" />
+  </ItemGroup>
+</Project>
